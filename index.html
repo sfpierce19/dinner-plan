@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner Plan">
+<meta name="theme-color" content="#EAF3FB">
+<title>Dinner Plan</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+  :root{
+    --hdr:#EAF3FB; --hdr-ink:#12406B;
+    --paper:#FFFFFF; --card:#F6FAFE; --ink:#16324F; --muted:#5D7590; --line:#D3E3F2;
+    --primary:#2F80C8; --primary-ink:#FFFFFF; --accent:#2F80C8;
+    --head:"Avenir Next Rounded","Nunito","Varela Round","Avenir Next",system-ui,sans-serif;
+    --body:"Avenir Next",Avenir,system-ui,sans-serif;
+    --r:20px; --r-sm:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid #8CC0EE;outline-offset:2px}
+  a{color:var(--primary)}
+  img{display:block}
+
+  header.top{background:var(--hdr);color:var(--hdr-ink);padding:18px 20px 0}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto}
+  .brand h1{font-family:var(--head);font-weight:700;font-size:28px;margin:0}
+  .brand small{opacity:.85;font-size:14px}
+  nav.tabs{display:flex;gap:4px;max-width:1100px;margin:14px auto 0;overflow-x:auto}
+  nav.tabs button{background:transparent;border:0;color:var(--hdr-ink);opacity:.75;padding:10px 14px;border-radius:var(--r-sm) var(--r-sm) 0 0;font-weight:600;white-space:nowrap}
+  nav.tabs button[aria-selected="true"]{background:var(--paper);color:var(--primary);opacity:1}
+  nav.tabs .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--primary);color:#fff;font-size:12px}
+
+  main{max-width:1100px;margin:0 auto;padding:18px 16px 120px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .bar h2{font-family:var(--head);font-weight:700;font-size:24px;margin:0 auto 0 0}
+  .btn{border:1.5px solid var(--primary);background:var(--paper);color:var(--primary);padding:9px 14px;border-radius:999px;font-weight:600;font-size:15px}
+  .btn.solid{background:var(--primary);color:var(--primary-ink)}
+  .btn.ghost{border-color:var(--line);color:var(--ink)}
+  .btn.small{font-size:13px;padding:5px 11px}
+  .icon-btn{border:1.5px solid var(--line);background:var(--card);width:38px;height:38px;border-radius:50%;font-size:18px;line-height:1}
+  .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+  .seg button{border:0;background:transparent;padding:7px 14px;font-weight:600;font-size:14px}
+  .seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip img,.chip .mini{width:22px;height:22px;border-radius:50%;object-fit:cover;margin-left:-6px;flex:none}
+  .muted{color:var(--muted);font-size:14px}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:0 0 12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+  /* Photos: real Pinterest image when connected, a soft stand-in otherwise */
+  .photo{position:relative;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .photo.stand::before{content:"";position:absolute;left:50%;top:52%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.0) 0 54%,rgba(255,255,255,.55) 55% 62%,rgba(255,255,255,.25) 63% 100%)}
+  .photo.stand::after{content:"";position:absolute;left:50%;top:52%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.55),rgba(255,255,255,.15) 60%)}
+
+  /* Month grid */
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0}
+  .day{position:relative;min-height:132px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden}
+  .day.out{visibility:hidden}
+  .day .photo{height:46px;flex:none}
+  .day .in{padding:6px 8px 8px;display:flex;flex-direction:column;gap:3px;flex:1}
+  .day .num{position:absolute;top:5px;left:6px;z-index:1;background:#fff;border-radius:999px;min-width:24px;padding:0 6px;text-align:center;font-family:var(--head);font-weight:700;font-size:13px}
+  .day.empty .num{position:static;background:transparent;padding:0;text-align:left}
+  .theme{white-space:nowrap;font-size:11px;font-weight:700;color:#fff;align-self:flex-start;padding:1px 7px;border-radius:999px}
+  .day .theme{position:absolute;top:5px;right:5px;z-index:1}
+  .day.empty .theme{position:static}
+  .day .meal{font-size:13px;font-weight:600;line-height:1.25}
+  .day .extra{font-size:11px;color:var(--muted)}
+  .day.empty .in{padding:8px}
+  .day.empty .meal{color:var(--muted);font-weight:500}
+  .day.filled{border-color:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+  .day .prep{margin-top:auto;font-size:11px;font-weight:700;color:var(--primary)}
+
+  /* Week list */
+  .week{display:flex;flex-direction:column;gap:8px}
+  .wrow{display:grid;grid-template-columns:52px 72px 1fr auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px 10px 12px;text-align:left;width:100%}
+  .wrow .d{font-family:var(--head);font-weight:700;line-height:1.1;text-align:center}
+  .wrow .d b{display:block;font-size:24px}
+  .wrow .d span{font-size:13px;color:var(--muted)}
+  .wrow .photo{width:72px;height:72px;border-radius:var(--r-sm)}
+  .wrow .empty-ph{width:72px;height:72px;border-radius:var(--r-sm);border:1.5px dashed var(--line)}
+  .wrow .m{font-size:17px;font-weight:700}
+  .wrow .x{font-size:13px;color:var(--muted)}
+
+  /* Cards */
+  .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+  .pin{justify-content:flex-start;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;width:100%}
+  .pin .photo{height:150px}
+  .pin.reel .photo{height:200px}
+  .pin .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .pin h3{font-size:15px;margin:0;line-height:1.25}
+  .pin p{margin:0;font-size:12.5px;color:var(--muted)}
+  .pin[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .tick{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--primary);display:none;align-items:center;justify-content:center;font-weight:800}
+  .pin[aria-pressed="true"] .tick{display:flex}
+  .play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92)}
+  .play::after{content:"";position:absolute;left:17px;top:13px;border-left:14px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent}
+  .tag{display:inline-flex;align-self:flex-start;font-size:11.5px;font-weight:700;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+
+  .paste{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);padding:12px;margin-bottom:16px}
+  input[type=text],input:not([type]),select,textarea{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+  @media (max-width:640px){.paste{grid-template-columns:1fr}}
+
+  .tray{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:none;z-index:5}
+  .tray.show{display:block}
+  .tray .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tray .in div{margin-right:auto}
+
+  /* Day sheet */
+  .scrim{position:fixed;inset:0;background:rgba(22,50,79,.4);display:none;z-index:10}
+  .scrim.show{display:block}
+  .sheet{position:fixed;z-index:11;left:50%;bottom:0;transform:translate(-50%,100%);width:min(640px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:26px 26px 0 0;padding:0 18px 28px;transition:transform .22s ease}
+  .sheet.show{transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+  .sheet .hero{margin:0 -18px 14px;height:170px}
+  .sheet .hero.none{height:18px;background:none}
+  .sheet h2{font-family:var(--head);font-weight:700;margin:0 0 2px;font-size:24px}
+  .sheet .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .sheet h3{font-size:15px;margin:20px 0 8px}
+  .current{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px}
+  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .quick button{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:12px;text-align:left;font-weight:700}
+  .quick button small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+  .quick button[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+  .opt{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+  .opt .photo{height:84px}
+  .opt span.t{display:block;padding:6px 8px 8px;font-size:13px;font-weight:700;line-height:1.25}
+  .opt small{display:block;color:var(--muted);font-size:11.5px;font-weight:500}
+  .opt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .checklist .item{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .checklist .item label{display:flex;gap:10px;align-items:center;flex:1}
+  .checklist input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary)}
+  .rm{border:0;background:transparent;color:var(--muted);font-size:20px;padding:0 6px;line-height:1}
+  .addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .addrow input{flex:1 1 160px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  details.write{margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+  details.write summary{font-weight:700;cursor:pointer}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;display:none;z-index:20}
+  .toast.show{display:block}
+
+  /* Settings */
+  .settings{max-width:760px}
+  .set{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+  .set h3{font-family:var(--head);font-size:18px;margin:0 0 2px}
+  .set > p{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:62ch}
+  .field{display:grid;gap:4px;margin-bottom:10px}
+  .field label{font-size:13px;font-weight:700}
+  .nights{display:grid;gap:8px}
+  .night{display:grid;grid-template-columns:52px 150px 1fr 1.4fr;gap:8px;align-items:center}
+  .night b{font-size:14px}
+  @media (max-width:640px){.night{grid-template-columns:44px 1fr}.night input{grid-column:2}}
+  .list .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .list .li span{flex:1}
+
+  @media (max-width:640px){
+    .brand h1{font-size:23px}
+    .grid{gap:3px}
+    .day{min-height:84px;border-radius:10px}
+    .day .photo{height:26px}
+    .day .in{padding:4px 5px}
+    .day .meal{font-size:11px}
+    .day .theme,.day .extra,.day .prep{display:none}
+    .wrow{grid-template-columns:40px 56px 1fr;gap:10px}
+    .wrow .photo,.wrow .empty-ph{width:56px;height:56px}
+    .wrow > :nth-child(4){display:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Dinner Plan</h1><small id="familyLabel"></small></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="plan">Plan</button>
+    <button role="tab" aria-selected="false" data-tab="recipes">Recipes</button>
+    <button role="tab" aria-selected="false" data-tab="reels">Reel ideas<span class="count" id="reelCount"></span></button>
+    <button role="tab" aria-selected="false" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-plan">
+    <div class="bar">
+      <button class="icon-btn" id="prev" aria-label="Previous">‹</button>
+      <h2 id="periodLabel"></h2>
+      <button class="icon-btn" id="next" aria-label="Next">›</button>
+    </div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="View">
+        <button data-v="month">Month</button><button data-v="week">Week</button>
+      </div>
+      <button class="btn solid" id="autofill">Fill empty days</button>
+      <button class="btn" id="sendSkylight">Send to Skylight</button>
+      <button class="btn ghost" id="clearMonth">Clear month</button>
+    </div>
+    <div class="chips" id="moodChips"></div>
+    <div class="legend" id="legend"></div>
+    <div id="calendar"></div>
+  </section>
+
+  <section id="tab-recipes" hidden>
+    <div class="bar"><h2 id="recipesTitle"></h2></div>
+    <p class="muted" style="margin:-6px 0 12px">Every dinner lives on one board. The app sorts them by the words in each pin, so "shrimp" finds every shrimp recipe.</p>
+    <div class="chips" id="filterChips"></div>
+    <div class="pins" id="pins"></div>
+  </section>
+
+  <section id="tab-reels" hidden>
+    <div class="bar"><h2>Reel ideas</h2></div>
+    <p class="muted" style="margin:-6px 0 12px" id="reelsIntro"></p>
+    <form class="paste" id="pasteForm">
+      <input id="reelName" placeholder="What's the meal? e.g. Hot honey salmon" aria-label="Meal name" required>
+      <input id="reelUrl" placeholder="Paste the reel link" aria-label="Reel link">
+      <button class="btn solid" type="submit">Add idea</button>
+    </form>
+    <div class="pins" id="reels"></div>
+  </section>
+
+  <section id="tab-settings" class="settings" hidden>
+    <div class="bar"><h2>Settings</h2></div>
+    <p class="muted" style="margin:-6px 0 16px">Change anything here and the planner uses it right away.</p>
+    <div id="settingsBody"></div>
+  </section>
+</main>
+
+<div class="tray" id="tray"><div class="in">
+  <div id="trayText"></div>
+  <button class="btn" id="clearPicks" style="background:transparent;color:#fff;border-color:#fff">Clear</button>
+  <button class="btn" id="addPicks" style="background:#fff;color:var(--ink);border-color:#fff">Add to empty days</button>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ================= Settings (everything editable in the Settings tab) ================= */
+const S={
+  family:"The Pierce family",
+  husband:"your husband",
+  boards:{dinners:"yummy",sides:"bread recipes",desserts:"sugar n sweet"},
+  calendar:"Dinners",
+  reelsSheet:"",
+  nights:{ /* 0=Sun … 6=Sat */
+    0:{cat:"big",label:"Big Sunday meal",note:"Make extra for lunches this week"},
+    2:{cat:"tacos",label:"Taco Tuesday",note:"Tacos, taco bowls or taco salad"},
+    5:{cat:"pizza",label:"Pizza night",note:"Ooni at home or pizza out"}
+  },
+  pizzaChoices:[{name:"Ooni pizza night",note:"Homemade in the Ooni"},{name:"Pizza out",note:"Order in or go out"}],
+  prepDay:0,
+  prepStart:["Make overnight oats for the week","Make lunches for the week","Wash and cut fruit for snacks"],
+  prepIdeas:["Hard-boil a dozen eggs","Bake breakfast muffins","Make egg bites","Prep smoothie packs","Make chicken salad for sandwiches","Portion snacks for lunchboxes","Bake a batch of granola"],
+  veggies:["Steamed broccoli","Side salad","Roasted green beans","Corn on the cob","Cucumber tomato salad","Sautéed spinach"],
+  sides:["Garlic bread","White rice","Roasted potatoes","Mac and cheese","Dinner rolls"],
+  dessertDays:[5,6,0] /* Fri, Sat, Sun */
+};
+
+/* ================= Categories + keyword sorting ================= */
+const CAT={
+  pasta:{label:"Pasta",color:"#7C9A3D"}, shrimp:{label:"Shrimp",color:"#2A9D8F"},
+  meat:{label:"Meat",color:"#A0453A"}, chicken:{label:"Chicken",color:"#C98A2E"},
+  tacos:{label:"Tacos",color:"#E3A72F"}, pizza:{label:"Pizza",color:"#E0533F"},
+  big:{label:"Big meal",color:"#6A5ACD"}, other:{label:"Other",color:"#7C8FA6"},
+  veggie:{label:"Veggie",color:"#4C9A5B"}, side:{label:"Side",color:"#B08B5B"}, sweet:{label:"Sweet",color:"#C9668F"}
+};
+const DINNER_CATS=["pasta","shrimp","meat","chicken","tacos","pizza","big"];
+const KEYWORDS=[
+  ["shrimp",/shrimp|prawn|scampi/i],["pasta",/pasta|ziti|spaghetti|orzo|gnocchi|alfredo|lasagna|penne|noodle/i],
+  ["chicken",/chicken/i],["meat",/beef|pork|sausage|burger|steak|meatball|chili|brisket|lamb/i],
+  ["tacos",/taco|burrito|fajita|enchilada|quesadilla|birria/i],["pizza",/pizza|flatbread|calzone/i],
+  ["big",/\broast\b|slow cooker|lasagna|chili|pulled pork|whole|braised|brisket/i]
+];
+const VEG_RE=/broccoli|carrot|green bean|asparagus|brussels|salad|zucchini|spinach|corn|cauliflower|squash|kale|veggie/i;
+const SIDE_RE=/potato|rice|roll|bread|mac and cheese|fries|knots|focaccia|biscuit/i;
+function classify(name){
+  const c=KEYWORDS.filter(([,re])=>re.test(name)).map(([k])=>k);
+  if(c.length)return c;
+  if(VEG_RE.test(name))return["veggie"];
+  if(SIDE_RE.test(name))return["side"];
+  return["other"];
+}
+const primaryCat=cats=>["big","tacos","pizza","shrimp","pasta","chicken","meat","veggie","side","sweet","other"].find(c=>cats.includes(c));
+
+/* ================= Pins (sample until Pinterest is connected) =================
+   Each pin carries `img`: the photo URL Pinterest returns. The preview can't load
+   web images, so it shows a stand-in plate in the pin's colour instead. */
+let uid=0;const ALL=[];
+function add(name,source,mins,extra={}){const cats=extra.cats||classify(name);const r={id:++uid,name,source,mins,cats,img:extra.img||"",url:extra.url||"https://www.pinterest.com/lilfishy632/",from:extra.from,platform:extra.platform};ALL.push(r);return r}
+[["Creamy Tuscan shrimp pasta",30],["Baked ziti with sausage",45],["Lemon garlic orzo with chicken",25],["Chicken alfredo",30],
+ ["Spaghetti and turkey meatballs",40],["Pesto gnocchi with peas",20],["Garlic butter shrimp and rice",25],["Shrimp fried rice",20],
+ ["Cajun shrimp sheet pan",30],["Honey garlic shrimp bowls",25],["Beef and broccoli",30],["Sausage and peppers sheet pan",35],
+ ["Smash burgers",25],["Pork chops with apples",35],["Korean beef bowls",20],["Lemon herb chicken thighs",40],
+ ["Teriyaki chicken",30],["Chicken Caesar wraps",20],["Birria tacos",180],["Fish tacos with slaw",30],
+ ["Chicken taco bowls",30],["Taco salad",20],["Shrimp tacos",25],["Ground beef street tacos",25],
+ ["Ooni margherita pizza",40],["BBQ chicken pizza",35],["Buffalo chicken flatbread",25],
+ ["Slow cooker pot roast",300],["Whole roast chicken and veggies",120],["Big batch chili",120],["Classic lasagna",120],["Pulled pork sliders",360],
+ /* veggies pinned to the same board get picked up by keyword */
+ ["Garlic parmesan roasted broccoli",25],["Honey glazed carrots",25],["Crispy brussels sprouts",30],["Elote corn salad",15]
+].forEach(([n,m])=>add(n,"pin",m));
+["Garlic knots","Rosemary focaccia","Honey wheat rolls","Crispy smashed potatoes"].forEach(n=>add(n,"sidepin",45,{cats:["side"]}));
+["Brown butter cookies","Banana bread","Lemon bars","Fudgy brownies"].forEach(n=>add(n,"sweetpin",45,{cats:["sweet"]}));
+add("Hot honey salmon bowls","reel",25,{from:"husband",platform:"Instagram",url:"https://www.instagram.com/reel/"});
+add("Smash burger tacos","reel",25,{from:"husband",platform:"TikTok",url:"https://www.tiktok.com/"});
+add("Marry me chicken","reel",35,{from:"husband",platform:"Instagram",url:"https://www.instagram.com/reel/"});
+add("Crispy gnocchi sheet pan","reel",30,{from:"husband",platform:"Facebook",url:"https://www.facebook.com/reel/"});
+const byId=i=>ALL.find(r=>r.id===i);
+const isDinner=r=>(r.source==="pin"||r.source==="reel")&&r.cats.some(c=>DINNER_CATS.includes(c)||c==="other");
+const vegPins=()=>ALL.filter(r=>r.source==="pin"&&r.cats.includes("veggie"));
+const sidePins=()=>ALL.filter(r=>r.source==="sidepin"||(r.source==="pin"&&r.cats.includes("side")));
+const sweetPins=()=>ALL.filter(r=>r.source==="sweetpin");
+
+/* ================= Plan state ================= */
+const state={view:innerWidth<700?"week":"month",cursor:new Date(2027,0,1),plan:{},moods:new Set(["pasta","shrimp","meat","chicken"]),picks:new Set(),filter:"all",dismissed:new Set()};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseKey=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtLong=d=>d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+const DAYNAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mins=m=>m>=60?`about ${Math.round(m/60)} hr`:`${m} min`;
+function el(html){const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstChild}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
+const ruleFor=d=>S.nights[d.getDay()]||null;
+
+function photo(m,cls=""){ /* m has .img and .color */
+  return m.img?`<div class="photo ${cls}" style="--c:${m.color}"><img src="${esc(m.img)}" alt="" loading="lazy" onerror="this.remove();this.parentNode&&this.parentNode.classList.add('stand')"></div>`
+              :`<div class="photo stand ${cls}" style="--c:${m.color}"></div>`;
+}
+const colorOfRecipe=r=>CAT[primaryCat(r.cats)].color;
+
+/* A night holds a pin/reel id or a written-in meal; extras hold {name,id?} */
+function mealOf(p){
+  if(!p)return null;
+  if(p.recipe){const r=byId(p.recipe);return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
+  if(p.custom){const c=p.custom;return{name:c.name,url:c.url||"",img:"",color:CAT[c.cat||"other"].color,src:c.note||"Written in"}}
+  return null;
+}
+function monthDays(){const y=state.cursor.getFullYear(),m=state.cursor.getMonth();return Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>new Date(y,m,i+1))}
+function weekDays(){const s=new Date(state.cursor);s.setDate(s.getDate()-s.getDay());return Array.from({length:7},(_,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);return d})}
+function used(date,id,w=13){for(let i=-w;i<=w;i++){if(!i)continue;const d=new Date(date);d.setDate(d.getDate()+i);const p=state.plan[key(d)];if(p&&p.recipe===id)return true}return false}
+function candidatesFor(date,all=false){
+  const rule=ruleFor(date),list=ALL.filter(r=>isDinner(r)&&!state.dismissed.has(r.id));
+  if(all)return list;
+  if(rule)return list.filter(r=>r.cats.includes(rule.cat));
+  const themed=Object.values(S.nights).map(n=>n.cat).filter(c=>["big","pizza","tacos"].includes(c));
+  return list.filter(r=>!r.cats.some(c=>themed.includes(c))&&(r.cats.some(c=>state.moods.has(c))||r.source==="reel"));
+}
+function extrasText(p){return[p.veggie&&p.veggie.name,p.side&&p.side.name,p.dessert&&p.dessert.name].filter(Boolean).join(", ")}
+function ensurePrep(date){const p=state.plan[key(date)];if(p&&date.getDay()===S.prepDay&&!p.prep)p.prep=S.prepStart.map(t=>({text:t,done:false}))}
+function setPlan(date,val){const k=key(date);state.plan[k]={...(state.plan[k]||{}),recipe:null,custom:null,...val};ensurePrep(date)}
+function autoPick(date){
+  const rule=ruleFor(date);
+  if(rule&&rule.cat==="pizza"&&S.pizzaChoices[0])return{custom:{...S.pizzaChoices[0],cat:"pizza"}};
+  const pool=candidatesFor(date);if(!pool.length)return null;
+  const fresh=pool.filter(r=>!used(date,r.id)&&r.source!=="reel");const from=fresh.length?fresh:pool;
+  return{recipe:from[Math.floor(Math.random()*from.length)].id};
+}
+
+/* ================= Plan views ================= */
+function renderMoods(){
+  const box=$("#moodChips");box.innerHTML=`<span class="muted" style="align-self:center;margin-right:4px">Other nights, I'm in the mood for:</span>`;
+  ["pasta","shrimp","meat","chicken"].forEach(c=>{const b=el(`<button class="chip" aria-pressed="${state.moods.has(c)}">${CAT[c].label}</button>`);
+    b.onclick=()=>{state.moods.has(c)?state.moods.delete(c):state.moods.add(c);if(!state.moods.size)state.moods.add(c);renderMoods()};box.append(b)});
+}
+function renderLegend(){$("#legend").innerHTML=["tacos","pizza","big","pasta","shrimp","meat","chicken","other"].map(c=>`<span><i style="background:${CAT[c].color}"></i>${c==="other"?"Written in":CAT[c].label}</span>`).join("")}
+function renderPlan(){
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===state.view));
+  const cal=$("#calendar");cal.innerHTML="";
+  if(state.view==="month"){
+    $("#periodLabel").textContent=state.cursor.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    const g=el(`<div class="grid"></div>`);cal.append(g);
+    ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>g.append(el(`<div class="dow">${d}</div>`)));
+    const days=monthDays();for(let i=0;i<days[0].getDay();i++)g.append(el(`<div class="day out"></div>`));
+    days.forEach(d=>{
+      const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d);
+      const b=el(`<button class="day"></button>`);
+      const tag=rule?`<span class="theme" style="background:${CAT[rule.cat].color}">${esc(rule.label.split(" ")[0]==="Big"?"Big meal":rule.label.split(" ")[0])}</span>`:"";
+      if(m){b.classList.add("filled");b.style.setProperty("--c",m.color);
+        const ex=extrasText(p);
+        b.innerHTML=`<span class="num">${d.getDate()}</span>${tag}${photo(m)}<div class="in"><span class="meal">${esc(m.name)}</span>${ex?`<span class="extra">+ ${esc(ex)}</span>`:""}${d.getDay()===S.prepDay&&p.prep?`<span class="prep">Meal prep: ${p.prep.length} tasks</span>`:""}</div>`;
+        b.setAttribute("aria-label",`${fmtLong(d)}: ${m.name}`);
+      }else{b.classList.add("empty");b.innerHTML=`<div class="in"><span class="num">${d.getDate()}</span>${tag}<span class="meal">Pick dinner</span></div>`;b.setAttribute("aria-label",`${fmtLong(d)}: no dinner yet`)}
+      b.onclick=()=>openDay(d);g.append(b);
+    });
+  }else{
+    const days=weekDays();
+    $("#periodLabel").textContent=`Week of ${days[0].toLocaleDateString("en-US",{month:"short",day:"numeric"})}`;
+    const w=el(`<div class="week"></div>`);cal.append(w);
+    days.forEach(d=>{
+      const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d);
+      let sub=m?esc(m.src):"Tap to pick dinner";
+      if(p){const ex=extrasText(p);if(ex)sub=`with ${esc(ex)}`}
+      if(p&&p.prep&&d.getDay()===S.prepDay)sub+=` · Meal prep: ${p.prep.length} tasks`;
+      const b=el(`<button class="wrow"><div class="d"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-US",{weekday:"short"})}</span></div>
+        ${m?photo(m):`<div class="empty-ph"></div>`}
+        <div><div class="m">${m?esc(m.name):"Nothing planned"}</div><div class="x">${sub}</div></div>
+        ${rule?`<span class="theme" style="background:${CAT[rule.cat].color}">${esc(rule.label)}</span>`:"<span></span>"}</button>`);
+      b.onclick=()=>openDay(d);w.append(b);
+    });
+  }
+}
+
+/* ================= Day sheet ================= */
+let showAll=false,current=null;
+function openDay(d){showAll=false;current=d;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
+function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");renderPlan()}
+
+/* Picker for veggie / side / dessert: quick list + pins (with photos) + write in */
+function extraPicker(p,field,title,quick,pins,cat){
+  const wrap=el(`<div></div>`);wrap.append(el(`<h3>${title}</h3>`));
+  const row=el(`<div class="chips"></div>`);
+  const cur=p[field];
+  pins.forEach(r=>{const sel=cur&&cur.id===r.id;
+    const b=el(`<button class="chip" aria-pressed="${sel}">${photo({img:r.img,color:CAT[cat].color},"mini")}${esc(r.name)}</button>`);
+    b.querySelector(".photo").classList.add("mini");b.querySelector(".photo").style.cssText+=";width:22px;height:22px;border-radius:50%;margin-left:-6px";
+    b.onclick=()=>{p[field]=sel?null:{name:r.name,id:r.id};drawSheet()};row.append(b)});
+  quick.forEach(n=>{const sel=cur&&!cur.id&&cur.name===n;
+    const b=el(`<button class="chip" aria-pressed="${sel}">${esc(n)}</button>`);b.onclick=()=>{p[field]=sel?null:{name:n};drawSheet()};row.append(b)});
+  if(cur&&!cur.id&&!quick.includes(cur.name)){const b=el(`<button class="chip" aria-pressed="true">${esc(cur.name)}</button>`);b.onclick=()=>{p[field]=null;drawSheet()};row.append(b)}
+  wrap.append(row);
+  const a=el(`<div class="addrow" style="margin-top:-4px"><input placeholder="Or type your own" aria-label="${title}: type your own"><button class="btn small">Use this</button></div>`);
+  const inp=a.querySelector("input"),go=()=>{if(inp.value.trim()){p[field]={name:inp.value.trim()};drawSheet()}};
+  a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};wrap.append(a);
+  return wrap;
+}
+function drawSheet(){
+  const date=current,s=$("#sheet"),k=key(date),p=state.plan[k],m=mealOf(p),rule=ruleFor(date);
+  s.innerHTML="";
+  s.append(el(m?photo(m,"hero"):`<div class="hero none"></div>`));
+  s.append(el(`<div><h2 id="sheetTitle">${fmtLong(date)}</h2><p class="sub">${rule?`${esc(rule.label)}. ${esc(rule.note)}.`:"Any dinner you like."}</p></div>`));
+  if(m)s.append(el(`<div class="current"><div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${m.url?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`));
+
+  if(rule&&rule.cat==="pizza"&&S.pizzaChoices.length){
+    s.append(el(`<h3>${esc(rule.label)}</h3>`));const q=el(`<div class="quick"></div>`);
+    S.pizzaChoices.forEach(o=>{const b=el(`<button aria-pressed="${!!(p&&p.custom&&p.custom.name===o.name)}">${esc(o.name)}<small>${esc(o.note)}</small></button>`);b.onclick=()=>{setPlan(date,{custom:{...o,cat:"pizza"}});drawSheet()};q.append(b)});
+    s.append(q);
+  }
+  s.append(el(`<h3>${rule&&rule.cat==="pizza"?"Or a pizza from your board":p?"Swap for something else":"Choose dinner"}</h3>`));
+  const opts=el(`<div class="opts"></div>`);
+  candidatesFor(date,showAll).forEach(r=>{
+    const sel=p&&p.recipe===r.id;
+    const b=el(`<button class="opt" aria-pressed="${sel}">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="t">${esc(r.name)}<small>${r.source==="reel"?`${r.platform} reel`:mins(r.mins)}</small></span></button>`);
+    b.onclick=()=>{setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
+  s.append(opts);
+  if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Only show ${esc(CAT[rule.cat].label.toLowerCase())}`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
+
+  const isCustom=p&&p.custom&&!S.pizzaChoices.some(q=>q.name===p.custom.name);
+  const w=el(`<details class="write" ${isCustom?"open":""}><summary>Write in your own dinner</summary>
+    <p class="sub" style="margin:6px 0 0">Leftovers, eating out, grandma's chili. Anything that isn't a pin.</p>
+    <div class="addrow"><input id="wName" placeholder="Dinner name" aria-label="Dinner name"><input id="wUrl" placeholder="Link (optional)" aria-label="Link"><button class="btn solid small">Save</button></div></details>`);
+  w.querySelector("button").onclick=()=>{const n=w.querySelector("#wName").value.trim();if(!n){w.querySelector("#wName").focus();return}
+    setPlan(date,{custom:{name:n,url:w.querySelector("#wUrl").value.trim(),cat:rule?rule.cat:"other",note:"Written in"}});drawSheet()};
+  s.append(w);
+
+  if(p){
+    s.append(extraPicker(p,"veggie","Add a veggie",S.veggies,vegPins(),"veggie"));
+    s.append(extraPicker(p,"side","Add a side",S.sides,sidePins(),"side"));
+    if(S.dessertDays.includes(date.getDay()))s.append(extraPicker(p,"dessert","Add dessert",[],sweetPins(),"sweet"));
+  }
+
+  if(date.getDay()===S.prepDay&&p){
+    s.append(el(`<h3>Meal prep for the week</h3>`));
+    s.append(el(`<p class="sub">Change this week's list here. To change what every week starts with, go to Settings.</p>`));
+    const list=el(`<div class="checklist"></div>`);
+    p.prep.forEach((it,i)=>{const row=el(`<div class="item"><label><input type="checkbox" ${it.done?"checked":""}><span>${esc(it.text)}</span></label><button class="rm" aria-label="Remove ${esc(it.text)}">×</button></div>`);
+      row.querySelector("input").onchange=e=>it.done=e.target.checked;row.querySelector(".rm").onclick=()=>{p.prep.splice(i,1);drawSheet()};list.append(row)});
+    s.append(list);
+    const ideas=S.prepIdeas.filter(t=>!p.prep.some(x=>x.text===t));
+    if(ideas.length){s.append(el(`<p class="sub" style="margin:12px 0 6px">Tap to add</p>`));const c=el(`<div class="chips"></div>`);
+      ideas.forEach(t=>{const b=el(`<button class="chip">+ ${esc(t)}</button>`);b.onclick=()=>{p.prep.push({text:t,done:false});drawSheet()};c.append(b)});s.append(c)}
+    const a=el(`<div class="addrow"><input placeholder="Add your own, like make muffins for the kids" aria-label="New prep task"><button class="btn small">Add</button></div>`);
+    const inp=a.querySelector("input"),go=()=>{if(inp.value.trim()){p.prep.push({text:inp.value.trim(),done:false});drawSheet()}};
+    a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};s.append(a);
+  }
+  const row=el(`<div class="row"></div>`);
+  if(p){const rm=el(`<button class="btn ghost">Remove dinner</button>`);rm.onclick=()=>{delete state.plan[k];drawSheet()};row.append(rm)}
+  const done=el(`<button class="btn solid">Done</button>`);done.onclick=closeSheet;row.append(done);s.append(row);
+}
+
+/* ================= Recipes + Reels ================= */
+function renderFilters(){
+  const box=$("#filterChips");box.innerHTML="";
+  [["all","All"],["shrimp","Shrimp"],["pasta","Pasta"],["meat","Meat"],["chicken","Chicken"],["tacos","Tacos"],["pizza","Pizza"],["big","Big meals"],["veggie","Veggies"]].forEach(([c,l])=>{
+    const b=el(`<button class="chip" aria-pressed="${state.filter===c}">${l}</button>`);b.onclick=()=>{state.filter=c;renderFilters();renderPins()};box.append(b)});
+}
+function card(r,{reel=false}={}){
+  const canPlan=isDinner(r);
+  const b=el(`<button class="pin ${reel?"reel":""}" aria-pressed="${state.picks.has(r.id)}">
+    <div style="position:relative">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="tick">✓</span>${reel?'<span class="play"></span>':""}</div>
+    <div class="body"><h3>${esc(r.name)}</h3>${reel?`<span class="tag">${r.platform}, from ${esc(r.from==="husband"?S.husband:r.from)}</span>`:`<p>${r.cats.map(x=>CAT[x].label).join(" + ")}, ${mins(r.mins)}</p>`}</div></button>`);
+  b.onclick=()=>{if(!canPlan){toast("Veggies get added from a night's details");return}
+    state.picks.has(r.id)?state.picks.delete(r.id):state.picks.add(r.id);b.setAttribute("aria-pressed",state.picks.has(r.id));renderTray()};
+  return b;
+}
+function renderPins(){$("#recipesTitle").textContent=`Your ${S.boards.dinners} board`;const box=$("#pins");box.innerHTML="";ALL.filter(r=>r.source==="pin"&&(state.filter==="all"||r.cats.includes(state.filter))).forEach(r=>box.append(card(r)))}
+function renderReels(){
+  $("#reelsIntro").textContent=`Reels ${S.husband} shares from his iPhone land here. Plan one for a night, or dismiss it.`;
+  const box=$("#reels");box.innerHTML="";
+  const list=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(r.id));
+  $("#reelCount").textContent=list.length||"";
+  if(!list.length){box.innerHTML=`<p class="muted">No new reels. When he shares one, it shows up here.</p>`;return}
+  list.slice().reverse().forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);w.append(card(r,{reel:true}));
+    const d=el(`<button class="btn ghost small">Dismiss</button>`);d.onclick=()=>{state.dismissed.add(r.id);state.picks.delete(r.id);renderReels();renderTray()};w.append(d);box.append(w)});
+}
+$("#pasteForm").onsubmit=e=>{e.preventDefault();const n=$("#reelName").value.trim(),u=$("#reelUrl").value.trim();
+  const plat=/tiktok/i.test(u)?"TikTok":/facebook|fb\./i.test(u)?"Facebook":/instagram/i.test(u)?"Instagram":"Link";
+  add(n,"reel",30,{from:"you",platform:plat,url:u});e.target.reset();renderReels();toast("Added to reel ideas")};
+function renderTray(){const n=state.picks.size;$("#tray").classList.toggle("show",n>0);$("#trayText").textContent=`${n} dinner${n===1?"":"s"} picked for ${state.cursor.toLocaleDateString("en-US",{month:"long"})}`}
+$("#clearPicks").onclick=()=>{state.picks.clear();renderPins();renderReels();renderTray()};
+$("#addPicks").onclick=()=>{
+  const picks=[...state.picks].map(byId);let placed=0;
+  monthDays().forEach(d=>{if(state.plan[key(d)])return;const rule=ruleFor(d);
+    const i=picks.findIndex(r=>rule?r.cats.includes(rule.cat):!r.cats.some(c=>["tacos","pizza","big"].includes(c)));
+    if(i>-1){setPlan(d,{recipe:picks[i].id});picks.splice(i,1);placed++}});
+  state.picks=new Set(picks.map(r=>r.id));renderPins();renderReels();renderTray();
+  toast(picks.length?`Added ${placed}. ${picks.length} didn't fit an open night`:`Added ${placed} dinners`);if(!picks.length)switchTab("plan");
+};
+
+/* ================= Settings tab ================= */
+function listEditor(arr,placeholder,onChange){
+  const box=el(`<div class="list"></div>`);
+  const draw=()=>{box.innerHTML="";
+    arr.forEach((t,i)=>{const li=el(`<div class="li"><span>${esc(typeof t==="string"?t:`${t.name} (${t.note})`)}</span><button class="rm" aria-label="Remove">×</button></div>`);
+      li.querySelector(".rm").onclick=()=>{arr.splice(i,1);draw();onChange&&onChange()};box.append(li)});
+    const a=el(`<div class="addrow"><input placeholder="${esc(placeholder)}"><button class="btn small">Add</button></div>`);
+    const inp=a.querySelector("input"),go=()=>{const v=inp.value.trim();if(!v)return;arr.push(v);draw();onChange&&onChange();box.querySelector("input").focus()};
+    a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};box.append(a)};
+  draw();return box;
+}
+function section(title,desc){const s=el(`<div class="set"><h3>${title}</h3>${desc?`<p>${desc}</p>`:""}</div>`);$("#settingsBody").append(s);return s}
+function textField(label,obj,prop,after){const f=el(`<div class="field"><label>${label}</label><input value="${esc(obj[prop])}"></div>`);f.querySelector("input").oninput=e=>{obj[prop]=e.target.value;after&&after()};return f}
+function renderSettings(){
+  $("#settingsBody").innerHTML="";
+  let s=section("Family","");
+  s.append(textField("Family name",S,"family",()=>$("#familyLabel").textContent=S.family));
+  s.append(textField("Who sends reels",S,"husband",renderReels));
+
+  s=section("Theme nights","Pick a theme for any night of the week. Leave it on None for a regular night.");
+  const nights=el(`<div class="nights"></div>`);
+  const choices=[["","None"],["tacos","Tacos"],["pizza","Pizza"],["big","Big meal"],["pasta","Pasta"],["shrimp","Shrimp"],["meat","Meat"],["chicken","Chicken"]];
+  DAYNAMES.forEach((dn,i)=>{
+    const n=S.nights[i];
+    const r=el(`<div class="night"><b>${dn.slice(0,3)}</b><select aria-label="${dn} theme">${choices.map(([v,l])=>`<option value="${v}" ${n&&n.cat===v||(!n&&!v)?"selected":""}>${l}</option>`).join("")}</select>
+      <input aria-label="${dn} name" placeholder="Name, e.g. Taco Tuesday" value="${esc(n?n.label:"")}" ${n?"":"disabled"}>
+      <input aria-label="${dn} note" placeholder="Note" value="${esc(n?n.note:"")}" ${n?"":"disabled"}></div>`);
+    const [sel,lab,note]=r.querySelectorAll("select,input");
+    sel.onchange=()=>{if(!sel.value){delete S.nights[i]}else{S.nights[i]={cat:sel.value,label:lab.value||`${CAT[sel.value].label} ${dn}`,note:note.value||""}}renderSettings()};
+    lab.oninput=()=>{if(S.nights[i])S.nights[i].label=lab.value};note.oninput=()=>{if(S.nights[i])S.nights[i].note=note.value};
+    nights.append(r)});
+  s.append(nights);
+
+  s=section("Pizza night choices","The quick buttons that show up on pizza night.");
+  const pz=el(`<div class="list"></div>`);
+  const drawPz=()=>{pz.innerHTML="";S.pizzaChoices.forEach((o,i)=>{const li=el(`<div class="li"><span><b>${esc(o.name)}</b> <span class="muted">${esc(o.note)}</span></span><button class="rm" aria-label="Remove">×</button></div>`);li.querySelector(".rm").onclick=()=>{S.pizzaChoices.splice(i,1);drawPz()};pz.append(li)});
+    const a=el(`<div class="addrow"><input placeholder="Name, e.g. Frozen pizza"><input placeholder="Note, e.g. Busy night"><button class="btn small">Add</button></div>`);
+    a.querySelector("button").onclick=()=>{const[n,t]=a.querySelectorAll("input");if(!n.value.trim())return;S.pizzaChoices.push({name:n.value.trim(),note:t.value.trim()});drawPz()};pz.append(a)};
+  drawPz();s.append(pz);
+
+  s=section("Meal prep","Every new prep day starts with this list. You can still change any single week from that day.");
+  const pd=el(`<div class="field"><label>Prep day</label><select>${DAYNAMES.map((d,i)=>`<option value="${i}" ${S.prepDay===i?"selected":""}>${d}</option>`).join("")}</select></div>`);
+  pd.querySelector("select").onchange=e=>{S.prepDay=+e.target.value};s.append(pd);
+  s.append(el(`<label style="font-size:13px;font-weight:700">Starting list</label>`));s.append(listEditor(S.prepStart,"e.g. Make overnight oats"));
+  s.append(el(`<label style="display:block;margin-top:14px;font-size:13px;font-weight:700">Ideas to tap and add</label>`));s.append(listEditor(S.prepIdeas,"e.g. Bake banana muffins"));
+
+  s=section("Veggies","Quick picks for the Add a veggie button. Veggie pins on your dinner board show up there too.");
+  s.append(listEditor(S.veggies,"e.g. Roasted asparagus"));
+  s=section("Sides","Quick picks for the Add a side button. Pins from your sides board show up there too.");
+  s.append(listEditor(S.sides,"e.g. Cornbread"));
+
+  s=section("Dessert","Choose which nights show the Add dessert option.");
+  const dd=el(`<div class="chips"></div>`);
+  DAYNAMES.forEach((d,i)=>{const b=el(`<button class="chip" aria-pressed="${S.dessertDays.includes(i)}">${d.slice(0,3)}</button>`);
+    b.onclick=()=>{const j=S.dessertDays.indexOf(i);j>-1?S.dessertDays.splice(j,1):S.dessertDays.push(i);b.setAttribute("aria-pressed",j<0)};dd.append(b)});
+  s.append(dd);
+
+  s=section("Pinterest boards","Your boards stay secret. The app reads them with your permission.");
+  s.append(textField("Dinners board",S.boards,"dinners",renderPins));
+  s.append(textField("Sides board",S.boards,"sides"));
+  s.append(textField("Desserts board",S.boards,"desserts"));
+
+  s=section("Connections","");
+  s.append(textField("Google Calendar for Skylight",S,"calendar"));
+  s.append(textField("Reel ideas sheet link (from the share-button setup)",S,"reelsSheet"));
+}
+
+/* ================= Actions ================= */
+$("#autofill").onclick=()=>{let n=0;(state.view==="month"?monthDays():weekDays()).forEach(d=>{if(state.plan[key(d)])return;const v=autoPick(d);if(v){setPlan(d,v);n++}});renderPlan();toast(n?`Filled ${n} nights. Tap any day to swap.`:"Every night already has a dinner")};
+$("#clearMonth").onclick=()=>{monthDays().forEach(d=>delete state.plan[key(d)]);renderPlan();toast("Cleared this month")};
+const step=dir=>{const c=state.cursor;state.cursor=state.view==="month"?new Date(c.getFullYear(),c.getMonth()+dir,1):new Date(c.getFullYear(),c.getMonth(),c.getDate()+7*dir);renderPlan();renderTray()};
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{state.view=b.dataset.v;if(state.view==="month")state.cursor=new Date(state.cursor.getFullYear(),state.cursor.getMonth(),1);renderPlan()});
+
+/* Preview: downloads a calendar file for the Dinners Google Calendar. The finished app writes there directly. */
+$("#sendSkylight").onclick=()=>{
+  const ks=monthDays().map(key).filter(k=>state.plan[k]);if(!ks.length){toast("Plan at least one dinner first");return}
+  const ic=s=>s.replace(/[,;\\]/g,m=>"\\"+m).replace(/\n/g,"\\n"),ymd=d=>key(d).replace(/-/g,"");
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dinner Plan//EN",`X-WR-CALNAME:${S.calendar}`];
+  ks.forEach(k=>{const d=parseKey(k),e=new Date(d);e.setDate(e.getDate()+1);const p=state.plan[k],m=mealOf(p),ex=extrasText(p);
+    let desc=m.url?`Recipe: ${m.url}`:m.src;if(ex)desc+=`\nWith: ${ex}`;
+    L.push("BEGIN:VEVENT",`UID:dinner-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,`SUMMARY:${ic("Dinner: "+m.name+(ex?" + "+ex:""))}`,`DESCRIPTION:${ic(desc)}`,"END:VEVENT");
+    if(p.prep&&p.prep.length)L.push("BEGIN:VEVENT",`UID:prep-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,"SUMMARY:Meal prep",`DESCRIPTION:${ic(p.prep.map(x=>"- "+x.text).join("\n"))}`,"END:VEVENT")});
+  L.push("END:VCALENDAR");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download=`dinners-${key(state.cursor).slice(0,7)}.ics`;a.click();
+  toast(`Saved ${ks.length} dinners for your ${S.calendar} calendar`);
+};
+
+function switchTab(t){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  ["plan","recipes","reels","settings"].forEach(x=>$("#tab-"+x).hidden=x!==t);
+  $("#tray").style.visibility=(t==="recipes"||t==="reels")?"visible":"hidden";
+  if(t==="plan")renderPlan();if(t==="settings")renderSettings();
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$("#scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+
+$("#familyLabel").textContent=S.family;
+renderMoods();renderLegend();renderFilters();renderPins();renderReels();
+$("#autofill").click();
+</script>
+</body>
+</html>
