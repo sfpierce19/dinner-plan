@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dinner Plan">
 <meta name="theme-color" content="#EAF3FB">
@@ -396,8 +396,84 @@
 
   .day .meal-n{font-size:13px;font-weight:600;line-height:1.25}
   .day.empty .meal-n{color:var(--muted);font-weight:500}
-  .day.today{outline:2px solid var(--coral);outline-offset:1px}
+  .day.is-today{outline:2px solid var(--coral);outline-offset:1px}
   @media (max-width:640px){.day .meal-n{font-size:11px}}
+
+  /* ===== Round 10: calendar shows planned vs open without color coding ===== */
+  .day,.day.filled,.day.empty{box-shadow:none;--c:transparent}
+  .day.filled{background:#fff;border:1.5px solid #D5DEEA;box-shadow:0 1px 3px rgba(20,35,59,.07)}
+  .day.empty{background:transparent;border:1.5px dashed #CFD9E6}
+  .day.empty .meal-n{font-size:20px;font-weight:300;color:#B3C0D0;line-height:1;margin-top:auto;align-self:center;padding-bottom:6px}
+  .day.past{opacity:.5}
+  .day .in{padding:6px 7px 8px}
+  .day .top{display:flex;align-items:center;justify-content:space-between}
+  .day .num,.day.empty .num{position:static;background:none;padding:0;min-width:0;text-align:left;font-size:13px}
+  .day .ok{width:16px;height:16px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:800}
+  .day .theme,.day.empty .theme{position:static;background:none;color:var(--muted);padding:0;font-size:10.5px;font-weight:600;white-space:normal;line-height:1.2}
+  @media (max-width:640px){.day .ok{width:13px;height:13px;font-size:8px;line-height:13px}.day .in{padding:4px 4px 5px}}
+  .meal.filled{background:#fff;border:1.5px solid #E1E8F1;box-shadow:0 1px 4px rgba(20,35,59,.06)}
+  .meal.empty{background:transparent}
+  .meal.hot,.meal.filled.hot{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .meal.empty.hot{border:2px dashed var(--ink)}
+  .meal .rw{opacity:1;color:var(--muted);font-size:12.5px;margin-top:4px}
+  .meal .ch{color:var(--muted);opacity:1}
+  .meal.past{opacity:.5}
+  .meal .plus{font-weight:400;margin-right:2px}
+  .meal .done-mark{position:absolute;right:14px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cat{color:var(--ink,#fff)}
+  .cat svg{stroke:currentColor}
+
+  /* ===== No zooming on tap: iPhone zooms into any text box under 16px, and on double taps ===== */
+  html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+  input,select,textarea{font-size:16px!important}
+  button,a,.pin,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+  /* ===== Sheet: close × and "more below" hint ===== */
+  .sheet-top{position:sticky;top:0;height:0;z-index:5}
+  .sheet-x{position:absolute;right:-6px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(20,35,59,.18);color:var(--ink);font-size:22px;line-height:34px;padding:0;text-align:center}
+  .sheet{scrollbar-width:thin;scrollbar-color:#B9C6D6 transparent}
+  .sheet::-webkit-scrollbar{width:6px}
+  .sheet::-webkit-scrollbar-thumb{background:#B9C6D6;border-radius:6px}
+  .sheet-more{position:sticky;bottom:0;margin:8px -18px -28px;height:64px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;pointer-events:none;
+    background:linear-gradient(rgba(255,255,255,0),#fff 70%);transition:opacity .2s}
+  .sheet-more span{font-size:12.5px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+  .sheet-more span::after{content:" ↓"}
+  .sheet.at-end .sheet-more{opacity:0}
+
+  /* ===== Tab bar: smaller, more like a regular iPhone app ===== */
+  .tabbar{padding:6px 4px calc(2px + env(safe-area-inset-bottom));background:rgba(249,250,252,.92);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:.5px solid rgba(20,35,59,.15)}
+  .tabbar button{gap:2px;font-size:10px;font-weight:500;min-width:54px;padding:2px 2px 0;color:#8E9AAB}
+  .tabbar svg{width:21px;height:21px;stroke-width:1.7}
+  .tabbar button::after{display:none}
+  .tabbar .count{top:-2px;right:8px;min-width:16px;height:16px;line-height:16px;font-size:10px;padding:0 4px}
+  .tray{bottom:calc(50px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+
+  /* ===== Settings lists: names are editable in place ===== */
+  .list .li .li-edit{flex:1;min-width:0;border:1.5px solid transparent;background:transparent;padding:6px 8px;margin-left:-8px;border-radius:10px}
+  .list .li .li-edit:hover{border-color:var(--line)}
+  .list .li .li-edit:focus{border-color:var(--primary);background:#fff;outline:none}
+
+  /* ===== Grocery: "don't need" and learned suggestions ===== */
+  .checklist .item .skip{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;padding:2px 6px}
+  .maybe-note{margin:4px 0 6px;color:var(--muted);font-size:13.5px}
+
+  /* ===== Round 11: one color bar marks planned days (month: across the date; week: on the date side) ===== */
+  :root{--filled:#72B0AB;--filled-ink:#14233B;--open:#F1F4F7}
+  .day.filled{border:1.5px solid #E1E8F1;box-shadow:none}
+  .day .top{margin:-6px -7px 5px;padding:3px 7px}
+  .day.filled .top{background:var(--filled);color:var(--filled-ink);margin:-6px -7px 5px;padding:3px 7px}
+  .day.empty{background:var(--open);border:1.5px solid transparent}
+  .day.empty .num{color:#8C99AA}
+  @media (max-width:640px){.day .top,.day.filled .top{margin:-4px -4px 4px;padding:2px 4px}}
+  .when{margin:6px 0 8px;padding:14px 4px 10px 8px;border-radius:14px;align-self:stretch}
+  .when.filled{background:var(--filled);color:var(--filled-ink)}
+  .when.filled small{color:var(--filled-ink);opacity:.8}
+  .when.past{opacity:.5}
+  .meal.empty{background:var(--open);border:1.5px solid transparent}
+  .meal.empty.hot{border:2px solid var(--ink)}
+  .strip button i.on,.week-card .dots i.on{background:var(--filled)}
 </style>
 </head>
 <body>
@@ -549,17 +625,19 @@ const S={
   boardList:[{name:"yummy",use:"dinners"},{name:"bread recipes",use:"sides"},{name:"sugar n sweet",use:"desserts"}],
   /* Themes: a theme night shows pins whose names contain any of its words, plus its quick choices */
   themes:[
-    {id:"tacos",name:"Taco night",tag:"Tacos",color:"#E3A72F",words:"taco, burrito, fajita, enchilada, quesadilla, birria",quick:[]},
-    {id:"pizza",name:"Pizza night",tag:"Pizza",color:"#E0533F",words:"pizza, flatbread, calzone",quick:[{name:"Ooni pizza night",note:"Homemade in the Ooni"},{name:"Pizza out",note:"Order in or go out"}]},
-    {id:"big",name:"Big meal",tag:"Big meal",color:"#6A5ACD",words:"roast, slow cooker, lasagna, chili, pulled pork, whole, braised, brisket",quick:[]}
+    {id:"tacos",name:"Taco Tuesday",color:"#FE9179",words:"taco, burrito, fajita, enchilada, quesadilla, birria",quick:[]},
+    {id:"pizza",name:"Pizza night",color:"#B89D47",words:"pizza, flatbread, calzone",quick:[{name:"Ooni pizza night",note:"Homemade in the Ooni"},{name:"Pizza out",note:"Order in or go out"}]},
+    {id:"big",name:"Big Sunday meal",color:"#355E58",words:"roast, slow cooker, lasagna, chili, pulled pork, whole, braised, brisket",quick:[]}
   ],
-  sectionOrder:["nights","prep","veggies","sides","dessert","groceries","boards","family","google"],
+  sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
+  restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
+  groceryStats:{},  /* item → {skip:[list ids], buy:n}; learns what you usually don't need */
   calendar:"Dinners",
   reelsSheet:"1lPcwnCCNLg6bcC-2gXuYeIOlMVlYHmfWN_Y5Pv7EzWE",   /* "Dinner reel ideas" form responses */
-  nights:{ /* 0=Sun … 6=Sat */
-    0:{theme:"big",label:"Big Sunday meal",note:"Make extra for lunches this week"},
-    2:{theme:"tacos",label:"Taco Tuesday",note:"Tacos, taco bowls or taco salad"},
-    5:{theme:"pizza",label:"Pizza night",note:"Ooni at home or pizza out"}
+  nights:{ /* 0=Sun … 6=Sat. The night shows its theme's name, nothing else */
+    0:{theme:"big",note:"Make extra for lunches this week"},
+    2:{theme:"tacos",note:"Tacos, taco bowls or taco salad"},
+    5:{theme:"pizza",note:"Ooni at home or pizza out"}
   },
   prepDay:0,
   prepStart:["Make overnight oats for the week","Make lunches for the week","Wash and cut fruit for snacks"],
@@ -572,12 +650,14 @@ const S={
 };
 
 /* ================= Categories + keyword sorting ================= */
+/* Colors come from the palettes Selina picked (coastal, sandy, fresh) */
 const CAT={
-  pasta:{label:"Pasta",color:"#7C9A3D"}, shrimp:{label:"Shrimp",color:"#2A9D8F"},
-  meat:{label:"Meat",color:"#A0453A"}, chicken:{label:"Chicken",color:"#C98A2E"},
-  tacos:{label:"Tacos",color:"#E3A72F"}, pizza:{label:"Pizza",color:"#E0533F"},
-  big:{label:"Big meal",color:"#6A5ACD"}, other:{label:"Other",color:"#7C8FA6"},
-  veggie:{label:"Veggie",color:"#4C9A5B"}, side:{label:"Side",color:"#B08B5B"}, sweet:{label:"Sweet",color:"#C9668F"}
+  pasta:{label:"Pasta",color:"#D1A894"}, shrimp:{label:"Shrimp",color:"#72B0AB"},
+  meat:{label:"Meat",color:"#57473A"}, chicken:{label:"Chicken",color:"#CFB97E"},
+  tacos:{label:"Tacos",color:"#FE9179"}, pizza:{label:"Pizza",color:"#B89D47"},
+  big:{label:"Big meal",color:"#355E58"}, other:{label:"Other",color:"#73A1B2"},
+  veggie:{label:"Veggie",color:"#6E8658"}, side:{label:"Side",color:"#A77B56"}, sweet:{label:"Sweet",color:"#FDC1B4"},
+  out:{label:"Eating out",color:"#4F7FA0"}
 };
 const DINNER_CATS=["pasta","shrimp","meat","chicken","tacos","pizza","big"];
 const KEYWORDS=[
@@ -636,14 +716,20 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const mins=m=>m>=60?`about ${Math.round(m/60)} hr`:`${m} min`;
 function el(html){const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstChild}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
-const THEME_COLORS=["#E3A72F","#E0533F","#6A5ACD","#2A9D8F","#C9668F","#4C9A5B","#B08B5B","#3D7DCA","#D9822B"];
+const PALETTE=[["#72B0AB","Sapphire"],["#BCDDDC","Arctic"],["#FDC1B4","Bubblegum"],["#FE9179","Ballet slipper"],["#CFB97E","Sage"],["#B89D47","Pistachio"],["#355E58","Spruce"],["#053229","Peacock"],
+  ["#254F66","Deep sea"],["#4F7FA0","Ocean"],["#DCCACB","Blush sand"],["#D1A894","Sand"],["#A77B56","Driftwood"],
+  ["#290907","Espresso"],["#57473A","Walnut"],["#6E8658","Fern"],["#73A1B2","Harbor"],["#D0D5CE","Mist"]];
+const THEME_COLORS=PALETTE.map(p=>p[0]);
+const OLD_COLORS=["#E3A72F","#E0533F","#6A5ACD","#2A9D8F","#C9668F","#4C9A5B","#B08B5B","#3D7DCA","#D9822B"];
+/* dark text on light colors, white text on dark ones */
+const inkOn=hex=>{const n=parseInt(String(hex).slice(1),16);if(isNaN(n))return"#fff";const r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>165?"#14233B":"#fff"};
 const themeById=id=>S.themes.find(t=>t.id===id);
 const wordsRe=t=>{const w=(t.words||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));return w.length?new RegExp(w.join("|"),"i"):null};
 const themeMatch=(t,r)=>{const re=wordsRe(t);return !!re&&re.test(r.name)};
 const usedThemes=()=>Object.values(S.nights).map(n=>themeById(n.theme)).filter(Boolean);
 function ruleFor(d){
   const n=S.nights[d.getDay()];if(!n)return null;const t=themeById(n.theme);if(!t)return null;
-  return{cat:t.id,label:n.label||t.name,note:n.note||"",short:t.tag||t.name,color:t.color,quick:t.quick||[],theme:t,match:r=>themeMatch(t,r)};
+  return{cat:t.id,label:t.name,note:n.note||"",short:t.name,color:t.color,quick:t.quick||[],theme:t,match:r=>themeMatch(t,r)};   /* one name only: the theme's */
 }
 const colorFor=id=>(CAT[id]&&CAT[id].color)||(themeById(id)||{}).color||CAT.other.color;
 
@@ -695,21 +781,19 @@ const weekStartOf=d=>{const s=new Date(d.getFullYear(),d.getMonth(),d.getDate())
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmtRange=(a,b)=>a.getMonth()===b.getMonth()?`${a.toLocaleDateString("en-US",{month:"short"})} ${a.getDate()} – ${b.getDate()}`:`${a.toLocaleDateString("en-US",{month:"short",day:"numeric"})} – ${b.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`;
 const famShort=()=>S.family.replace(/^The /,"");
-function renderLegend(){
-  if(state.view!=="month"){$("#legend").innerHTML="";return}
-  const seen=new Set();$("#legend").innerHTML=usedThemes().filter(t=>!seen.has(t.id)&&seen.add(t.id)).map(t=>`<span><i style="background:${t.color}"></i>${esc(t.tag||t.name)}</span>`).join("")+["pasta","shrimp","meat","chicken","other"].map(c=>`<span><i style="background:${CAT[c].color}"></i>${c==="other"?"Written in":CAT[c].label}</span>`).join("");
-}
+function renderLegend(){$("#legend").innerHTML=""}   /* calendar no longer color-codes meals, so no key needed */
 function mealCard(d){
   const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d),hot=sameDay(d,state.sel);
-  if(!m)return el(`<button class="meal empty" data-k="${key(d)}" aria-label="${fmtLong(d)}: pick dinner"><h3>Pick dinner</h3>${rule?`<span class="tag" style="--c:${rule.color}">${esc(rule.label)}</span>`:`<div class="ch">Tap to choose</div>`}</button>`);
+  if(!m)return el(`<button class="meal empty ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: pick dinner"><h3><span class="plus">+</span> Pick dinner</h3><div class="ch">${rule?esc(rule.label):"Tap to choose"}</div></button>`);
   const rows=[];
-  if(p.veggie)rows.push(["#4C9A5B","Veggie: "+p.veggie.name]);
-  if(p.side)rows.push(["#B08B5B","Side: "+p.side.name]);
-  if(p.dessert)rows.push(["#C9668F","Dessert: "+p.dessert.name]);
-  if(p.prep&&p.prep.length&&d.getDay()===S.prepDay)rows.push([hot?"#fff":"var(--primary)",`Meal prep: ${p.prep.length} task${p.prep.length>1?"s":""}`]);
-  return el(`<button class="meal ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: ${esc(m.name)}">${photo(m)}
+  if(p.veggie)rows.push("Veggie: "+p.veggie.name);
+  if(p.side)rows.push("Side: "+p.side.name);
+  if(p.dessert)rows.push("Dessert: "+p.dessert.name);
+  if(p.prep&&p.prep.length&&d.getDay()===S.prepDay)rows.push(`Meal prep: ${p.prep.length} task${p.prep.length>1?"s":""}`);
+  /* filled nights: white card, check mark and the pin photo (no color fill) */
+  return el(`<button class="meal filled ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: ${esc(m.name)}">${m.img?photo(m):""}
     <h3>${esc(m.name)}</h3><div class="ch">${esc(rule?rule.label:m.src)}</div>
-    ${rows.map(([c,t])=>`<div class="rw"><i style="--c:${c}"></i>${esc(t)}</div>`).join("")}</button>`);
+    ${rows.map(t=>`<div class="rw">${esc(t)}</div>`).join("")}</button>`);
 }
 function renderPlan(){
   const sel=state.sel,today=new Date();
@@ -730,8 +814,8 @@ function renderPlan(){
       $("#strip").append(b)});
     const tl=el(`<div class="tl"></div>`);
     days.forEach(d=>{
-      tl.append(el(`<div class="when">${sameDay(d,today)?"Tonight":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></div>`));
-      const c=mealCard(d);c.onclick=()=>{state.sel=d;openDay(d)};tl.append(c)});
+      tl.append(el(`<div class="when ${state.plan[key(d)]?"filled":""}${d<startOfToday()?" past":""}">${sameDay(d,today)?"Tonight":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></div>`));
+      const c=mealCard(d);if(d<startOfToday())c.classList.add("past");c.onclick=()=>{state.sel=d;openDay(d)};tl.append(c)});
     cal.append(tl);
   }else{
     $("#rangeLabel").textContent=state.cursor.toLocaleDateString("en-US",{month:"long",year:"numeric"});
@@ -741,13 +825,15 @@ function renderPlan(){
     days.forEach(d=>{
       const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d);
       const b=el(`<button class="day"></button>`);
-      const tag=rule?`<span class="theme" style="background:${rule.color}">${esc(rule.short)}</span>`:"";
-      if(m){b.classList.add("filled");b.style.setProperty("--c",m.color);
+      const tag=rule?`<span class="theme">${esc(rule.short)}</span>`:"";
+      /* filled = white card with a check; empty = dashed outline with a faint + (no color coding) */
+      if(m){b.classList.add("filled");
         const ex=extrasText(p);
-        b.innerHTML=`<span class="num">${d.getDate()}</span>${tag}${photo(m)}<div class="in"><span class="meal-n">${esc(m.name)}</span>${ex?`<span class="extra">+ ${esc(ex)}</span>`:""}</div>`;
+        b.innerHTML=`<div class="in"><span class="top"><span class="num">${d.getDate()}</span></span>${tag}<span class="meal-n">${esc(m.name)}</span>${ex?`<span class="extra">+ ${esc(ex)}</span>`:""}</div>`;
         b.setAttribute("aria-label",`${fmtLong(d)}: ${m.name}`);
-      }else{b.classList.add("empty");b.innerHTML=`<div class="in"><span class="num">${d.getDate()}</span>${tag}<span class="meal-n">Pick dinner</span></div>`;b.setAttribute("aria-label",`${fmtLong(d)}: no dinner yet`)}
-      if(sameDay(d,today))b.classList.add("today");
+      }else{b.classList.add("empty");b.innerHTML=`<div class="in"><span class="top"><span class="num">${d.getDate()}</span></span>${tag}</div>`;b.setAttribute("aria-label",`${fmtLong(d)}: no dinner yet`)}
+      if(d<startOfToday())b.classList.add("past");
+      if(sameDay(d,today))b.classList.add("is-today");
       b.onclick=()=>{state.sel=d;openDay(d)};g.append(b);
     });
   }
@@ -786,7 +872,7 @@ function renderHome(){
   Object.keys(S.nights).map(Number).sort((a,b)=>a-b).forEach(dow=>{
     const r=ruleFor(addDays(weekStartOf(now),dow));if(!r)return;
     const ic=THEME_ICONS[r.cat]||THEME_ICONS.other;
-    const c=el(`<button class="cat" style="--c:${r.color};--b:color-mix(in srgb,${r.color} 55%,#0B1E3D)"><svg viewBox="0 0 26 26">${ic}</svg><b>${esc(r.label)}<small>Every ${DAYNAMES[dow]}</small></b></button>`);
+    const c=el(`<button class="cat" style="--c:${r.color};--b:color-mix(in srgb,${r.color} 78%,${inkOn(r.color)==="#fff"?"#000":"#fff"});--ink:${inkOn(r.color)}"><svg viewBox="0 0 26 26">${ic}</svg><b>${esc(r.label)}<small>Every ${DAYNAMES[dow]}</small></b></button>`);
     c.onclick=()=>{state.view="week";state.cursor=now;state.sel=addDays(weekStartOf(now),dow);switchTab("plan")};cards.append(c)});
   const add=el(`<button class="cat add"><b>+ Add a<br>theme night</b></button>`);add.onclick=()=>switchTab("settings");cards.append(add);
   const reels=recentReels().length,hr=$("#homeReels");   /* counts reels shared in the last 2 weeks */
@@ -805,12 +891,12 @@ function renderBoards(){
   [["all","All boards"],...names.map(n=>[n,n])].forEach(([v,l])=>{
     const count=v==="all"?boardPins().length:boardPins().filter(r=>r.board===v).length;
     const b=el(`<button class="chip" aria-pressed="${state.board===v}">${esc(l)} <span style="opacity:.6;font-weight:500">${count}</span></button>`);
-    b.onclick=()=>{state.board=v;renderBoards();renderPins()};box.append(b)});
+    b.onclick=()=>{state.board=(state.board===v)?"all":v;renderBoards();renderPins()};box.append(b)});   /* tap again to unselect */
 }
 function renderFilters(){
   const box=$("#filterChips");box.innerHTML="";
   [["all","Everything"],["shrimp","Shrimp"],["pasta","Pasta"],["chicken","Chicken"],["meat","Meat"],["veggie","Veggies"],["side","Sides"]].forEach(([c,l])=>{
-    const b=el(`<button class="chip" aria-pressed="${state.filter===c}">${l}</button>`);b.onclick=()=>{state.filter=c;renderFilters();renderPins()};box.append(b)});
+    const b=el(`<button class="chip" aria-pressed="${state.filter===c}">${l}</button>`);b.onclick=()=>{state.filter=(state.filter===c)?"all":c;renderFilters();renderPins()};box.append(b)});   /* tap again to unselect */
 }
 function card(r,{reel=false}={}){
   const canPlan=isDinner(r);
@@ -861,7 +947,7 @@ $("#addPicks").onclick=()=>{
     if(typeof p==="string"&&p.startsWith("fav:")){const f=state.favs[p.slice(4)];return f?{pk:p,name:f.name,cats:f.cats||["other"],val:{custom:{name:f.name,url:f.url,cat:(f.cats||["other"])[0],note:"Favorite"}}}:null}
     const r=byId(p);return r?{pk:p,name:r.name,cats:r.cats,val:{recipe:r.id}}:null}).filter(Boolean);
   let placed=0;
-  visibleDays().forEach(d=>{if(state.plan[key(d)])return;const rule=ruleFor(d);
+  openDays().forEach(d=>{if(state.plan[key(d)])return;const rule=ruleFor(d);
     const i=picks.findIndex(r=>rule?rule.match(r):!usedThemes().some(t=>themeMatch(t,r)));
     if(i>-1){setPlan(d,picks[i].val);picks.splice(i,1);placed++}});
   state.picks=new Set(picks.map(r=>r.pk));renderPins();renderReels();renderFavs();renderTray();
@@ -872,6 +958,15 @@ $("#addPicks").onclick=()=>{
 let showAll=false,current=null;
 function openDay(d){showAll=false;current=d;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
 function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh()}
+/* Every sheet gets an × in the top right and a "more below" fade while there's more to scroll */
+function finishSheet(s){
+  const top=el(`<div class="sheet-top"><button class="sheet-x" type="button" aria-label="Close">×</button></div>`);
+  top.querySelector("button").onclick=closeSheet;s.prepend(top);
+  s.append(el(`<div class="sheet-more" aria-hidden="true"><span>Scroll for more</span></div>`));
+  updateMore();requestAnimationFrame(updateMore);setTimeout(updateMore,260);
+}
+function updateMore(){const s=$("#sheet");s.classList.toggle("at-end",s.scrollTop+s.clientHeight>=s.scrollHeight-40)}
+$("#sheet").addEventListener("scroll",updateMore,{passive:true});
 
 /* Picker for veggie / side / dessert: quick list + pins (with photos) + write in */
 function extraPicker(p,field,title,quick,pins,cat){
@@ -896,7 +991,7 @@ function drawSheet(){
   const date=current,s=$("#sheet"),k=key(date),p=state.plan[k],m=mealOf(p),rule=ruleFor(date);
   s.innerHTML="";
   s.append(el(m?photo(m,"hero"):`<div class="hero none"></div>`));
-  s.append(el(`<div><h2 id="sheetTitle">${fmtLong(date)}</h2><p class="sub">${rule?`${esc(rule.label)}. ${esc(rule.note)}.`:"Any dinner you like."}</p></div>`));
+  s.append(el(`<div><h2 id="sheetTitle">${fmtLong(date)}</h2><p class="sub">${rule?esc(rule.label)+(rule.note?`. ${esc(rule.note.replace(/\.$/,""))}.`:""):"Any dinner you like."}</p></div>`));
   if(m){const cur=el(`<div class="current">${heart(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${m.url?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`);
     const snap=p.recipe?(byId(p.recipe)||p.snap):{name:m.name,url:m.url,cats:[(p.custom&&p.custom.cat)||"other"],source:"custom"};
     wireHeart(cur,{...snap,name:m.name});s.append(cur)}
@@ -913,11 +1008,24 @@ function drawSheet(){
     const b=el(`<button class="opt" aria-pressed="${sel}">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="t">${esc(r.name)}<small>${r.source==="reel"?`${r.platform} reel`:mins(r.mins)}</small></span></button>`);
     b.onclick=()=>{setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
   s.append(opts);
-  if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Only show ${esc(rule.short.toLowerCase())}`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
+  if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Back to ${esc(rule.short)} picks`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
 
-  const isCustom=p&&p.custom&&!S.themes.some(t=>(t.quick||[]).some(q=>q.name===p.custom.name));
+  /* Eating out: your usual restaurants as one-tap choices; add new spots right here */
+  s.append(el(`<h3>Eating out</h3>`));
+  const outRow=el(`<div class="chips"></div>`);
+  const isOut=p&&p.custom&&p.custom.cat==="out";
+  S.restaurants.forEach(n=>{const on=!!(isOut&&p.custom.name===n);
+    const b=el(`<button class="chip" aria-pressed="${on}">${esc(n)}</button>`);
+    b.onclick=()=>{if(on)delete state.plan[k];else setPlan(date,{custom:{name:n,cat:"out",note:"Eating out"}});drawSheet()};outRow.append(b)});
+  if(S.restaurants.length)s.append(outRow);
+  const ao=el(`<div class="addrow" style="margin-top:${S.restaurants.length?"-4px":"0"}"><input placeholder="${S.restaurants.length?"Somewhere new? Add it":"Add a restaurant you go to"}" aria-label="Add a restaurant"><button class="btn small">Add</button></div>`);
+  const aoIn=ao.querySelector("input"),aoGo=()=>{const v=aoIn.value.trim();if(!v)return;if(!S.restaurants.some(x=>x.toLowerCase()===v.toLowerCase()))S.restaurants.push(v);
+    setPlan(date,{custom:{name:v,cat:"out",note:"Eating out"}});drawSheet();scheduleSave()};
+  ao.querySelector("button").onclick=aoGo;aoIn.onkeydown=e=>{if(e.key==="Enter")aoGo()};s.append(ao);
+
+  const isCustom=p&&p.custom&&p.custom.cat!=="out"&&!S.themes.some(t=>(t.quick||[]).some(q=>q.name===p.custom.name));
   const w=el(`<details class="write" ${isCustom?"open":""}><summary>Write in your own dinner</summary>
-    <p class="sub" style="margin:6px 0 0">Leftovers, eating out, grandma's chili. Anything that isn't a pin.</p>
+    <p class="sub" style="margin:6px 0 0">Leftovers, grandma's chili, anything that isn't a pin.</p>
     <div class="addrow"><input id="wName" placeholder="Dinner name" aria-label="Dinner name"><input id="wUrl" placeholder="Link (optional)" aria-label="Link"><button class="btn solid small">Save</button></div></details>`);
   w.querySelector("button").onclick=()=>{const n=w.querySelector("#wName").value.trim();if(!n){w.querySelector("#wName").focus();return}
     setPlan(date,{custom:{name:n,url:w.querySelector("#wUrl").value.trim(),cat:rule?rule.cat:"other",note:"Written in"}});drawSheet()};
@@ -946,6 +1054,7 @@ function drawSheet(){
   const row=el(`<div class="row"></div>`);
   if(p){const rm=el(`<button class="btn ghost">Remove dinner</button>`);rm.onclick=()=>{delete state.plan[k];drawSheet()};row.append(rm)}
   const done=el(`<button class="btn solid">Done</button>`);done.onclick=closeSheet;row.append(done);s.append(row);
+  finishSheet(s);
 }
 
 /* ================= Settings tab ================= */
@@ -960,7 +1069,12 @@ function listEditor(arr,placeholder,onChange){
   const box=el(`<div class="list"></div>`);
   const draw=()=>{box.innerHTML="";
     arr.forEach((t,i)=>{const label=typeof t==="string"?t:t.name;
-      const li=el(`<div class="li"><span>${esc(label)}</span>${orderBtns(i,arr.length,label)}<button class="rm" aria-label="Remove ${esc(label)}">×</button></div>`);
+      /* tap the name to change it in place; clearing it removes the item */
+      const li=el(`<div class="li"><input class="li-edit" value="${esc(label)}" aria-label="Edit ${esc(label)}">${orderBtns(i,arr.length,label)}<button class="rm" aria-label="Remove ${esc(label)}">×</button></div>`);
+      const ed=li.querySelector(".li-edit");
+      ed.oninput=()=>{const v=ed.value;if(typeof arr[i]==="string")arr[i]=v;else arr[i].name=v};
+      ed.onchange=()=>{const v=ed.value.trim();if(!v){arr.splice(i,1);draw()}else{if(typeof arr[i]==="string")arr[i]=v;else arr[i].name=v}onChange&&onChange()};
+      ed.onkeydown=e=>{if(e.key==="Enter")ed.blur()};
       wireOrder(li,arr,i,()=>{draw();onChange&&onChange()},box);
       li.querySelector(".rm").onclick=()=>{arr.splice(i,1);draw();onChange&&onChange()};box.append(li)});
     const a=el(`<div class="addrow"><input placeholder="${esc(placeholder)}"><button class="btn small">Add</button></div>`);
@@ -976,6 +1090,7 @@ const SECTIONS={
   prep:{title:"Meal prep",desc:"Every new prep day starts with this list. You can still change any single week from that day.",draw:drawPrep},
   veggies:{title:"Veggies",desc:"Quick picks for Add a veggie. Veggie pins from your boards show up there too.",draw:b=>b.append(listEditor(S.veggies,"e.g. Roasted asparagus"))},
   sides:{title:"Sides",desc:"Quick picks for Add a side. Pins from your sides boards show up there too.",draw:b=>b.append(listEditor(S.sides,"e.g. Cornbread"))},
+  restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
   groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
   dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
   boards:{title:"Pinterest boards",desc:"Add any board and say what it's for. Your boards stay secret; the app only reads them.",draw:drawBoards},
@@ -1002,11 +1117,10 @@ function drawNights(box){
   DAYNAMES.forEach((dn,i)=>{
     const n=S.nights[i];
     const r=el(`<div class="night"><b>${dn.slice(0,3)}</b><select aria-label="${dn} theme"><option value="">None</option>${S.themes.map(t=>`<option value="${esc(t.id)}" ${n&&n.theme===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
-      <input aria-label="${dn} name" placeholder="Name, e.g. Taco Tuesday" value="${esc(n?n.label:"")}" ${n?"":"disabled"}>
-      <input aria-label="${dn} note" placeholder="Note" value="${esc(n?n.note:"")}" ${n?"":"disabled"}></div>`);
-    const [sel,lab,note]=r.querySelectorAll("select,input");
-    sel.onchange=()=>{if(!sel.value)delete S.nights[i];else{const t=themeById(sel.value);S.nights[i]={theme:t.id,label:`${t.tag||t.name} ${dn}`,note:""}}renderSettings();renderLegend()};
-    lab.oninput=()=>{if(S.nights[i])S.nights[i].label=lab.value};note.oninput=()=>{if(S.nights[i])S.nights[i].note=note.value};
+      <input aria-label="${dn} note" placeholder="Note, e.g. tacos, bowls or salad" value="${esc(n?n.note:"")}" ${n?"":"disabled"}></div>`);
+    const [sel,note]=r.querySelectorAll("select,input");
+    sel.onchange=()=>{if(!sel.value)delete S.nights[i];else S.nights[i]={theme:sel.value,note:""};renderSettings();renderLegend()};
+    note.oninput=()=>{if(S.nights[i])S.nights[i].note=note.value};
     nights.append(r)});
   box.append(nights);
   box.append(el(`<h4 class="sub-h">Your themes</h4>`));
@@ -1015,9 +1129,8 @@ function drawNights(box){
     const used=Object.values(S.nights).some(n=>n.theme===t.id);
     const d=el(`<details class="theme-edit"><summary><i style="background:${t.color}"></i><b>${esc(t.name)}</b><span class="muted">${(t.quick||[]).length?`${t.quick.length} quick choice${t.quick.length>1?"s":""}`:""}</span></summary>
       <div class="field"><label>Theme name</label><input data-k="name" value="${esc(t.name)}"></div>
-      <div class="field"><label>Short tag on the calendar</label><input data-k="tag" value="${esc(t.tag||"")}" maxlength="12"></div>
       <div class="field"><label>Words that match pins (separate with commas)</label><input data-k="words" value="${esc(t.words||"")}" placeholder="e.g. soup, chowder, stew"></div>
-      <div class="field"><label>Color</label><div class="swatches">${THEME_COLORS.map(c=>`<button class="sw" style="background:${c}" aria-label="Color ${c}" aria-pressed="${t.color===c}" data-c="${c}"></button>`).join("")}</div></div>
+      <div class="field"><label>Color (used on the Home theme cards)</label><div class="swatches">${PALETTE.map(([c,nm])=>`<button class="sw" style="background:${c}" aria-label="${nm}" title="${nm}" aria-pressed="${t.color===c}" data-c="${c}"></button>`).join("")}</div></div>
       <label style="font-size:13px;font-weight:700">Quick choices (show as buttons on that night, like Pizza out)</label>
       <div class="qlist"></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost small del">Delete theme</button></div></details>`);
@@ -1025,7 +1138,9 @@ function drawNights(box){
     d.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{t.color=b.dataset.c;d.querySelectorAll(".sw").forEach(x=>x.setAttribute("aria-pressed",x===b));d.querySelector("summary i").style.background=t.color;renderLegend()});
     t.quick=t.quick||[];
     const q=d.querySelector(".qlist");
-    const drawQ=()=>{q.innerHTML="";t.quick.forEach((o,i)=>{const li=el(`<div class="li"><span><b>${esc(o.name)}</b> <span class="muted">${esc(o.note||"")}</span></span>${orderBtns(i,t.quick.length,o.name)}<button class="rm" aria-label="Remove ${esc(o.name)}">×</button></div>`);wireOrder(li,t.quick,i,drawQ,q);li.querySelector(".rm").onclick=()=>{t.quick.splice(i,1);drawQ()};q.append(li)});
+    const drawQ=()=>{q.innerHTML="";t.quick.forEach((o,i)=>{const li=el(`<div class="li"><input class="li-edit" style="font-weight:700" value="${esc(o.name)}" aria-label="Choice name"><input class="li-edit" value="${esc(o.note||"")}" placeholder="Note" aria-label="Choice note">${orderBtns(i,t.quick.length,o.name)}<button class="rm" aria-label="Remove ${esc(o.name)}">×</button></div>`);
+      const [qn,qno]=li.querySelectorAll(".li-edit");qn.oninput=()=>{if(qn.value.trim())o.name=qn.value.trim()};qno.oninput=()=>{o.note=qno.value};
+      wireOrder(li,t.quick,i,drawQ,q);li.querySelector(".rm").onclick=()=>{t.quick.splice(i,1);drawQ()};q.append(li)});
       const a=el(`<div class="addrow"><input placeholder="Choice, e.g. Pizza out"><input placeholder="Note (optional)"><button class="btn small">Add</button></div>`);
       a.querySelector("button").onclick=()=>{const[n,no]=a.querySelectorAll("input");if(!n.value.trim())return;t.quick.push({name:n.value.trim(),note:no.value.trim()});drawQ()};q.append(a)};
     drawQ();
@@ -1036,7 +1151,7 @@ function drawNights(box){
   box.append(list);
   const add=el(`<div class="addrow"><input placeholder="New theme, e.g. Soup night" aria-label="New theme name"><button class="btn small">Add theme</button></div>`);
   const inp=add.querySelector("input"),go=()=>{const n=inp.value.trim();if(!n)return;
-    const id="t"+Date.now().toString(36);S.themes.push({id,name:n,tag:n.split(" ")[0].slice(0,12),color:THEME_COLORS[S.themes.length%THEME_COLORS.length],words:n.split(" ")[0].toLowerCase(),quick:[]});
+    const id="t"+Date.now().toString(36);S.themes.push({id,name:n,color:THEME_COLORS[S.themes.length%THEME_COLORS.length],words:n.split(" ")[0].toLowerCase(),quick:[]});
     renderSettings();const last=[...$("#settingsBody").querySelectorAll(".theme-edit")].pop();if(last){last.open=true;last.querySelector('[data-k="words"]').focus()}};
   add.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};box.append(add);
 }
@@ -1100,6 +1215,15 @@ function migrate(){
   if(!S.recipeReader)S.recipeReader="https://script.google.com/macros/s/AKfycbz76WaUAjZIJLGR1k1jcux_DfFxoxlNkySqX_xevgG-hDp-iBNsZeGI6umC3snVV2gzKA/exec";
   if(!S.reelsSheet)S.reelsSheet="1lPcwnCCNLg6bcC-2gXuYeIOlMVlYHmfWN_Y5Pv7EzWE";
   S.sectionOrder=S.sectionOrder||["nights","prep","veggies","sides","dessert","boards","family","google"];
+  /* One name per theme night: an old night name ("Taco Tuesday") becomes the theme's name */
+  for(const k in S.nights){const n=S.nights[k],t=themeById(n.theme);
+    if(t&&n.label&&n.label.trim()&&n.label!==t.name){const shared=Object.values(S.nights).filter(x=>x.theme===t.id).length>1;if(!shared)t.name=n.label.trim()}
+    delete n.label}
+  S.themes.forEach((t,i)=>{delete t.tag;
+    if(!t.color||OLD_COLORS.includes(t.color.toUpperCase()))t.color=({tacos:"#FE9179",pizza:"#B89D47",big:"#355E58"})[t.id]||THEME_COLORS[(i*5)%THEME_COLORS.length]});
+  if(!Array.isArray(S.restaurants))S.restaurants=[];
+  if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
+  if(!S.groceryStats)S.groceryStats={};
 }
 
 /* Small "are you sure?" box. Resolves true or false. */
@@ -1247,8 +1371,8 @@ async function openGrocery(){
   state.grocery[gk]=state.grocery[gk]||{checked:[],extra:[]};
   const g=state.grocery[gk];
   const s=$("#sheet");s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${state.view==="week"?fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})} · gathering ingredients…</p>`;
-  $("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;current=null;
-  const meals=days.map(d=>({d,p:state.plan[key(d)]})).filter(x=>x.p).map(x=>({...x,m:mealOf(x.p)})).filter(x=>x.m);
+  finishSheet(s);$("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;current=null;
+  const meals=days.map(d=>({d,p:state.plan[key(d)]})).filter(x=>x.p&&!(x.p.custom&&x.p.custom.cat==="out")).map(x=>({...x,m:mealOf(x.p)})).filter(x=>x.m);   /* nights out need no groceries */
   const results=await Promise.all(meals.map(async x=>({...x,lines:await ingredientsFor(x.m)})));
   const items={},missing=[];
   results.forEach(({m,d,lines})=>{
@@ -1263,16 +1387,23 @@ async function openGrocery(){
 }
 function drawGrocery(gk,items,missing,nMeals){
   const g=state.grocery[gk],s=$("#sheet");
-  const all=Object.values(items).filter(i=>!g.checked.includes(i.name)),pantry=all.filter(i=>isPantry(i.name)),buy=all.filter(i=>!isPantry(i.name));
+  /* Learns from you: something you've taken off (×) on 2+ lists, more often than you've bought it, moves to "Probably don't need" */
+  const stat=n=>S.groceryStats[n]||{skip:[],buy:0};
+  const likelySkip=n=>{const st=stat(n);return st.skip.length>=2&&st.skip.length>st.buy};
+  const all=Object.values(items).filter(i=>!g.checked.includes(i.name)),pantry=all.filter(i=>isPantry(i.name));
+  const maybe=all.filter(i=>!isPantry(i.name)&&likelySkip(i.name)),buy=all.filter(i=>!isPantry(i.name)&&!likelySkip(i.name));
   const extras=g.extra.filter(t=>!g.checked.includes("x:"+t));
   const amt=i=>Object.entries(i.amounts).map(([u,q])=>`${fmtNum(q)}${u?" "+u+(q>1&&!["oz","g","kg","ml","l","tbsp","tsp","lb"].includes(u)?"s":""):""}`).join(" + ");
   const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
   const redraw=()=>drawGrocery(gk,items,missing,nMeals);
-  /* checking an item takes it off the list */
-  const row=(id,label,detail)=>{const r=el(`<div class="item"><label><input type="checkbox"><span><b>${esc(label)}</b>${detail?`<small>${esc(detail)}</small>`:""}</span></label></div>`);
-    r.querySelector("input").onchange=()=>{if(!g.checked.includes(id))g.checked.push(id);scheduleSave();r.classList.add("gone");setTimeout(redraw,220)};return r};
+  /* checking an item (got it) or tapping × (don't need) takes it off the list; × is remembered */
+  const row=(id,label,detail)=>{const r=el(`<div class="item"><label><input type="checkbox" aria-label="Got ${esc(label)}"><span><b>${esc(label)}</b>${detail?`<small>${esc(detail)}</small>`:""}</span></label><button class="skip" aria-label="Don't need ${esc(label)}" title="Don't need">×</button></div>`);
+    const off=()=>{if(!g.checked.includes(id))g.checked.push(id);scheduleSave();r.classList.add("gone");setTimeout(redraw,220)};
+    const learn=f=>{if(id.startsWith("x:"))return;const st=S.groceryStats[id]=S.groceryStats[id]||{skip:[],buy:0};f(st)};
+    r.querySelector("input").onchange=()=>{learn(st=>st.buy++);off()};
+    r.querySelector(".skip").onclick=()=>{learn(st=>{if(!st.skip.includes(gk))st.skip.push(gk)});off()};return r};
   const open_=i=>!g.checked.includes(i.name);
-  s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${buy.length+extras.length?`${buy.length+extras.length} item${buy.length+extras.length===1?"":"s"} left from ${nMeals} dinner${nMeals===1?"":"s"}. Check one off and it leaves the list.`:"All done. Nothing left to buy."}</p>`;
+  s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${buy.length+extras.length?`${buy.length+extras.length} item${buy.length+extras.length===1?"":"s"} left from ${nMeals} dinner${nMeals===1?"":"s"}. Check off what you got, or tap × if you don't need it.`:"All done. Nothing left to buy."}</p>`;
   if(!nMeals){s.append(el(`<p class="empty-note">Plan some dinners first, then come back for the list.</p>`))}
   const byAisle={};buy.forEach(i=>{const a=aisleOf(i.name,i);(byAisle[a]=byAisle[a]||[]).push(i)});
   [...AISLES.map(a=>a[0]),"Other"].filter(a=>byAisle[a]).forEach(a=>{
@@ -1282,6 +1413,11 @@ function drawGrocery(gk,items,missing,nMeals){
     s.append(list)});
   if(extras.length){s.append(el(`<h3>Added by you</h3>`));const l=el(`<div class="checklist grocery"></div>`);
     extras.forEach(t=>l.append(row("x:"+t,t,"")));s.append(l)}
+  if(maybe.length){s.append(el(`<h3>Probably don't need</h3>`));
+    s.append(el(`<p class="maybe-note">You usually take these off the list, so you likely don't need them. Still suggesting them just in case.</p>`));
+    const l=el(`<div class="checklist grocery"></div>`);
+    maybe.sort((x,y)=>x.name.localeCompare(y.name)).forEach(i=>{const q=amt(i);l.append(row(i.name,cap(i.name)+(q?` · ${q}`:""),`Taken off ${stat(i.name).skip.length} times · ${i.extra?"Side or veggie":`For ${[...i.for].join(", ")}`}`))});
+    s.append(l)}
   const a=el(`<div class="addrow"><input placeholder="Add an item, like paper towels" aria-label="Add a grocery item"><button class="btn small">Add</button></div>`);
   const inp=a.querySelector("input"),go=()=>{const v=inp.value.trim();if(v){g.extra=g.extra.filter(x=>x!==v);g.checked=g.checked.filter(x=>x!=="x:"+v);g.extra.push(v);redraw();scheduleSave()}};
   a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};s.append(a);
@@ -1292,6 +1428,7 @@ function drawGrocery(gk,items,missing,nMeals){
   const share=el(`<button class="btn solid">Share list</button>`);
   share.onclick=()=>{const lines=[];[...AISLES.map(x=>x[0]),"Other"].filter(x=>byAisle[x]).forEach(x=>{lines.push(x.toUpperCase());byAisle[x].forEach(i=>{const q=amt(i);lines.push(`- ${cap(i.name)}${q?" ("+q+")":""}`)})});
     extras.forEach(t=>lines.push("- "+t));
+    if(maybe.length){lines.push("MAYBE (usually don't need)");maybe.forEach(i=>lines.push("- "+cap(i.name)))}
     const text=lines.join("\n");
     if(navigator.share)navigator.share({title:"Grocery list",text}).catch(()=>{});
     else (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>toast("List copied"),()=>prompt("Copy your list",text))};
@@ -1302,6 +1439,7 @@ function drawGrocery(gk,items,missing,nMeals){
   r.append(share,clear,done);s.append(r);
   const nChecked=g.checked.length;
   if(nChecked){const back=el(`<button class="clear-link">Bring back ${nChecked} checked-off item${nChecked===1?"":"s"}</button>`);back.onclick=()=>{g.checked=[];redraw();scheduleSave()};s.append(back)}
+  finishSheet(s);
 }
 
 $("#heroSettings").onclick=()=>switchTab("settings");
@@ -1311,7 +1449,10 @@ $("#homeGrocery").onclick=()=>{const t=new Date();state.view="week";state.cursor
 
 /* ================= Actions ================= */
 function refresh(){renderPlan();renderHome()}
-$("#autofill").onclick=()=>{let n=0;visibleDays().forEach(d=>{if(state.plan[key(d)])return;const v=autoPick(d);if(v){setPlan(d,v);n++}});refresh();toast(n?`Filled ${n} night${n===1?"":"s"}. Tap any night to swap.`:"Every night already has a dinner")};
+/* Only today and later get filled; past nights are left alone */
+const startOfToday=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const openDays=()=>visibleDays().filter(d=>d>=startOfToday());
+$("#autofill").onclick=()=>{let n=0;openDays().forEach(d=>{if(state.plan[key(d)])return;const v=autoPick(d);if(v){setPlan(d,v);n++}});refresh();toast(n?`Filled ${n} night${n===1?"":"s"}. Tap any night to swap.`:openDays().length?"Every night already has a dinner":"These days are already past")};
 $("#clearMonth").onclick=async()=>{
   const week=state.view==="week",days=visibleDays(),ks=days.map(key).filter(k=>state.plan[k]);
   const what=week?`the week of ${fmtRange(days[0],days[6])}`:state.cursor.toLocaleDateString("en-US",{month:"long"});
