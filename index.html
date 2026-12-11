@@ -466,7 +466,7 @@
   .day.filled .top{background:var(--filled);color:var(--filled-ink);margin:-6px -7px 5px;padding:3px 7px}
   .day.empty{background:var(--open);border:1.5px solid transparent}
   .day.empty .num{color:#8C99AA}
-  @media (max-width:640px){.day .top,.day.filled .top{margin:-4px -4px 4px;padding:2px 4px}}
+  @media (max-width:640px){.day .top,.day.filled .top{margin:-4px -3px 4px;padding:2px 4px}}
   .when{margin:6px 0 8px;padding:14px 4px 10px 8px;border-radius:14px;align-self:stretch}
   .when.filled{background:var(--filled);color:var(--filled-ink)}
   .when.filled small{color:var(--filled-ink);opacity:.8}
@@ -474,6 +474,15 @@
   .meal.empty{background:var(--open);border:1.5px solid transparent}
   .meal.empty.hot{border:2px solid var(--ink)}
   .strip button i.on,.week-card .dots i.on{background:var(--filled)}
+
+  /* ===== Round 12: month names fit their box; "Your own dinners" row ===== */
+  .day .meal-n{display:block;overflow-wrap:normal;word-break:normal;hyphens:manual;line-height:1.18}
+  .day .meal-n.squeeze{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+  input[type=url]{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+  .day{min-height:96px}
+  @media (max-width:640px){.day{min-height:92px}.day .in{padding-left:3px;padding-right:3px}.day .meal-n{font-size:11px;font-weight:700;letter-spacing:-.2px}}
+  .addrow.mine .w-name{flex:1 1 0}
+  .addrow.mine .w-url{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -631,6 +640,7 @@ const S={
   ],
   sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
   restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
+  myDinners:[{name:"Leftovers",url:""}],   /* your own (non-pin) dinners: {name,url} */
   groceryStats:{},  /* item → {skip:[list ids], buy:n}; learns what you usually don't need */
   calendar:"Dinners",
   reelsSheet:"1lPcwnCCNLg6bcC-2gXuYeIOlMVlYHmfWN_Y5Pv7EzWE",   /* "Dinner reel ideas" form responses */
@@ -781,7 +791,19 @@ const weekStartOf=d=>{const s=new Date(d.getFullYear(),d.getMonth(),d.getDate())
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmtRange=(a,b)=>a.getMonth()===b.getMonth()?`${a.toLocaleDateString("en-US",{month:"short"})} ${a.getDate()} – ${b.getDate()}`:`${a.toLocaleDateString("en-US",{month:"short",day:"numeric"})} – ${b.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`;
 const famShort=()=>S.family.replace(/^The /,"");
-function renderLegend(){$("#legend").innerHTML=""}   /* calendar no longer color-codes meals, so no key needed */
+function renderLegend(){$("#legend").innerHTML=""}
+/* Month view: shrink each dinner name until the whole thing fits inside its day box */
+function fitMonthText(){
+  document.querySelectorAll("#calendar .day .meal-n").forEach(n=>{
+    n.style.fontSize="";n.classList.remove("squeeze");
+    const box=n.closest(".day");if(!box||!n.clientWidth)return;
+    let fs=parseFloat(getComputedStyle(n).fontSize)||12;
+    const tooBig=()=>n.scrollWidth>n.clientWidth+1||n.offsetHeight>box.clientHeight-n.offsetTop-4;
+    while(tooBig()&&fs>9){fs-=.5;n.style.fontSize=fs+"px"}
+    if(tooBig())n.classList.add("squeeze");   /* still too long: allow breaking inside long words */
+  });
+}
+let fitTimer;window.addEventListener("resize",()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fitMonthText,120)});   /* calendar no longer color-codes meals, so no key needed */
 function mealCard(d){
   const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d),hot=sameDay(d,state.sel);
   if(!m)return el(`<button class="meal empty ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: pick dinner"><h3><span class="plus">+</span> Pick dinner</h3><div class="ch">${rule?esc(rule.label):"Tap to choose"}</div></button>`);
@@ -838,6 +860,7 @@ function renderPlan(){
     });
   }
   renderLegend();
+  if(state.view==="month")requestAnimationFrame(fitMonthText);
 }
 function visibleDays(){return state.view==="week"?weekDays():monthDays()}
 /* Skylight gets whole months, so a week that crosses months sends both */
@@ -1023,13 +1046,20 @@ function drawSheet(){
     setPlan(date,{custom:{name:v,cat:"out",note:"Eating out"}});drawSheet();scheduleSave()};
   ao.querySelector("button").onclick=aoGo;aoIn.onkeydown=e=>{if(e.key==="Enter")aoGo()};s.append(ao);
 
-  const isCustom=p&&p.custom&&p.custom.cat!=="out"&&!S.themes.some(t=>(t.quick||[]).some(q=>q.name===p.custom.name));
-  const w=el(`<details class="write" ${isCustom?"open":""}><summary>Write in your own dinner</summary>
-    <p class="sub" style="margin:6px 0 0">Leftovers, grandma's chili, anything that isn't a pin.</p>
-    <div class="addrow"><input id="wName" placeholder="Dinner name" aria-label="Dinner name"><input id="wUrl" placeholder="Link (optional)" aria-label="Link"><button class="btn solid small">Save</button></div></details>`);
-  w.querySelector("button").onclick=()=>{const n=w.querySelector("#wName").value.trim();if(!n){w.querySelector("#wName").focus();return}
-    setPlan(date,{custom:{name:n,url:w.querySelector("#wUrl").value.trim(),cat:rule?rule.cat:"other",note:"Written in"}});drawSheet()};
-  s.append(w);
+  /* Your own dinners: same as Eating out. Past write-ins stay as one-tap choices; type a new one (link optional) and tap Add */
+  s.append(el(`<h3>Your own dinners</h3>`));
+  const isMine=p&&p.custom&&p.custom.cat!=="out"&&p.custom.note==="Written in";
+  if(S.myDinners.length){const row=el(`<div class="chips"></div>`);
+    S.myDinners.forEach(o=>{const on=!!(isMine&&p.custom.name===o.name);
+      const b=el(`<button class="chip" aria-pressed="${on}">${esc(o.name)}${o.url?` <span aria-hidden="true" style="opacity:.55">↗</span>`:""}</button>`);
+      b.onclick=()=>{if(on)delete state.plan[k];else setPlan(date,{custom:{name:o.name,url:o.url||"",cat:rule?rule.cat:"other",note:"Written in"}});drawSheet()};row.append(b)});
+    s.append(row)}
+  const wa=el(`<div class="addrow mine" style="margin-top:${S.myDinners.length?"-4px":"0"}"><input class="w-name" placeholder="${S.myDinners.length?"Something else? Add it":"Add a dinner, e.g. Grandma's chili"}" aria-label="Your own dinner"><button class="btn small">Add</button><input class="w-url" type="url" inputmode="url" placeholder="Recipe link (optional)" aria-label="Recipe link (optional)"></div>`);
+  const wn=wa.querySelector(".w-name"),wu=wa.querySelector(".w-url");
+  const waGo=()=>{const v=wn.value.trim();if(!v){wn.focus();return}const u=wu.value.trim();
+    const ex=S.myDinners.find(x=>x.name.toLowerCase()===v.toLowerCase());if(ex){if(u)ex.url=u}else S.myDinners.push({name:v,url:u});
+    setPlan(date,{custom:{name:ex?ex.name:v,url:u||(ex&&ex.url)||"",cat:rule?rule.cat:"other",note:"Written in"}});drawSheet();scheduleSave()};
+  wa.querySelector("button").onclick=waGo;[wn,wu].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")waGo()});s.append(wa);
 
   if(p){
     s.append(extraPicker(p,"veggie","Add a veggie",S.veggies,vegPins(),"veggie"));
@@ -1090,6 +1120,7 @@ const SECTIONS={
   prep:{title:"Meal prep",desc:"Every new prep day starts with this list. You can still change any single week from that day.",draw:drawPrep},
   veggies:{title:"Veggies",desc:"Quick picks for Add a veggie. Veggie pins from your boards show up there too.",draw:b=>b.append(listEditor(S.veggies,"e.g. Roasted asparagus"))},
   sides:{title:"Sides",desc:"Quick picks for Add a side. Pins from your sides boards show up there too.",draw:b=>b.append(listEditor(S.sides,"e.g. Cornbread"))},
+  mydinners:{title:"Your own dinners",desc:"Dinners that aren't pins, like Leftovers or Grandma's chili. They show as one-tap choices on every night. Add a link if there's a recipe.",draw:drawMyDinners},
   restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
   groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
   dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
@@ -1154,6 +1185,17 @@ function drawNights(box){
     const id="t"+Date.now().toString(36);S.themes.push({id,name:n,color:THEME_COLORS[S.themes.length%THEME_COLORS.length],words:n.split(" ")[0].toLowerCase(),quick:[]});
     renderSettings();const last=[...$("#settingsBody").querySelectorAll(".theme-edit")].pop();if(last){last.open=true;last.querySelector('[data-k="words"]').focus()}};
   add.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};box.append(add);
+}
+function drawMyDinners(box){
+  const list=el(`<div class="list"></div>`);
+  const draw=()=>{list.innerHTML="";
+    S.myDinners.forEach((o,i)=>{const li=el(`<div class="li"><input class="li-edit" style="font-weight:600" value="${esc(o.name)}" aria-label="Dinner name"><input class="li-edit" type="url" inputmode="url" value="${esc(o.url||"")}" placeholder="Link (optional)" aria-label="${esc(o.name)} link">${orderBtns(i,S.myDinners.length,o.name)}<button class="rm" aria-label="Remove ${esc(o.name)}">×</button></div>`);
+      const [n,u]=li.querySelectorAll(".li-edit");n.oninput=()=>{if(n.value.trim())o.name=n.value.trim()};u.oninput=()=>{o.url=u.value.trim()};
+      wireOrder(li,S.myDinners,i,draw,list);li.querySelector(".rm").onclick=()=>{S.myDinners.splice(i,1);draw()};list.append(li)});
+    const a=el(`<div class="addrow"><input placeholder="e.g. Grandma's chili" aria-label="New dinner"><input type="url" inputmode="url" placeholder="Link (optional)" aria-label="New dinner link"><button class="btn small">Add</button></div>`);
+    const [an,au]=a.querySelectorAll("input"),go=()=>{const v=an.value.trim();if(!v)return;S.myDinners.push({name:v,url:au.value.trim()});draw();scheduleSave()};
+    a.querySelector("button").onclick=go;[an,au].forEach(x=>x.onkeydown=e=>{if(e.key==="Enter")go()});list.append(a)};
+  draw();box.append(list);
 }
 function drawPrep(box){
   const pd=el(`<div class="field"><label>Prep day</label><select>${DAYNAMES.map((d,i)=>`<option value="${i}" ${S.prepDay===i?"selected":""}>${d}</option>`).join("")}</select></div>`);
@@ -1222,6 +1264,8 @@ function migrate(){
   S.themes.forEach((t,i)=>{delete t.tag;
     if(!t.color||OLD_COLORS.includes(t.color.toUpperCase()))t.color=({tacos:"#FE9179",pizza:"#B89D47",big:"#355E58"})[t.id]||THEME_COLORS[(i*5)%THEME_COLORS.length]});
   if(!Array.isArray(S.restaurants))S.restaurants=[];
+  if(!Array.isArray(S.myDinners))S.myDinners=[{name:"Leftovers",url:""}];
+  if(!S.sectionOrder.includes("mydinners")){const i=S.sectionOrder.indexOf("restaurants");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"mydinners")}
   if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
   if(!S.groceryStats)S.groceryStats={};
 }
