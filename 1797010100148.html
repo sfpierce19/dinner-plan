@@ -1,0 +1,155 @@
+<!doctype html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Food App Project Tracker",
+  "schemaVersion": 1,
+  "description": "Project tracker and backlog for Selina's Dinner Plan (Food App): accounts and connections, husband's share button, go-live work, decisions made, and backlog ideas. Same layout as the Onboarding App Project Tracker. Updated by Claude on request."
+}
+</script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dinner Plan – Project tracker</title>
+<style>
+:root { color-scheme: light; --primary:#2F80C8; --ink:#16324F; --muted:#5D7590; --line:#D3E3F2; --wash:#F6FAFE; --hdr:#EAF3FB;
+  --ok:#1E7B4F; --ok-bg:#E6F3EC; --warn:#8A5A00; --warn-bg:#FFF6D6; --late:#A12B2B; --late-bg:#FBEAEA; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:"Avenir Next",Avenir,system-ui,sans-serif; color:var(--ink); background:#fff; font-size:14px; line-height:1.45; }
+header { background:var(--hdr); padding:20px 22px 16px; }
+h1 { margin:0; font-family:"Avenir Next Rounded","Nunito","Avenir Next",system-ui,sans-serif; font-size:26px; font-weight:700; color:var(--ink); }
+.updated { color:var(--muted); font-size:12.5px; margin-top:4px; }
+main { padding:16px 22px 40px; max-width:1100px; }
+.counts { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.count { background:var(--wash); border:1.5px solid var(--line); border-radius:14px; padding:8px 14px; min-width:96px; cursor:pointer; font:inherit; color:inherit; text-align:left; }
+.count b { display:block; font-size:20px; font-weight:700; color:var(--ink); }
+.count.on { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary) inset; }
+.count.mine b { color:var(--primary); }
+.filters { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+select, input[type=search] { font:inherit; font-size:13px; border:1.5px solid var(--line); border-radius:12px; padding:7px 10px; background:#fff; color:var(--ink); }
+label.chk { font-size:13px; display:flex; gap:6px; align-items:center; }
+.card { background:var(--wash); border:1.5px solid var(--line); border-radius:20px; padding:14px 18px; margin-bottom:14px; }
+.card h2 { margin:0; font-size:17px; font-weight:700; }
+.card .about { color:var(--muted); font-size:12.5px; margin:2px 0 8px; max-width:70ch; }
+.card.backlog { background:#fff; border-style:dashed; }
+.row { display:grid; grid-template-columns:128px 1fr 110px; gap:10px; padding:9px 0; border-top:1px solid var(--line); align-items:start; }
+.row:first-of-type { border-top:none; }
+.t { font-weight:600; }
+.n { color:var(--muted); font-size:12.5px; margin-top:2px; }
+.b { font-size:12px; color:var(--late); margin-top:2px; }
+.owner { font-size:12.5px; color:var(--muted); text-align:right; }
+.badge { display:inline-block; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; white-space:nowrap; }
+.s-done { background:var(--ok-bg); border-color:#BFE0CD; color:var(--ok); }
+.s-blocked { background:var(--late-bg); border-color:#EBC3C3; color:var(--late); }
+.s-confirm, .s-waiting { background:var(--warn-bg); border-color:#F0DFA6; color:var(--warn); }
+.s-doing, .s-todo { background:#E5EFF8; border-color:#B8D0EA; color:#12406B; }
+.s-idea { background:#F1ECFA; border-color:#D9CCF0; color:#5B3E96; }
+.row.done .t { color:var(--muted); text-decoration:line-through; }
+.empty { color:var(--muted); font-size:13px; }
+@media (max-width:640px) { .row { grid-template-columns:1fr; } .owner { text-align:left; } }
+</style></head>
+<body>
+<header><h1>Dinner Plan project tracker</h1>
+<div class="updated" id="updated"></div></header>
+<main>
+<div class="counts" id="counts"></div>
+<div class="filters">
+  <select id="owner" aria-label="Owner"><option value="">Everyone</option></select>
+  <select id="area" aria-label="Area"><option value="">All areas</option></select>
+  <input type="search" id="q" placeholder="Search" aria-label="Search">
+  <label class="chk"><input type="checkbox" id="showDone"> Show done</label>
+</div>
+<div id="list"></div>
+</main>
+<script>
+const DATA = {
+  updated:"2026-12-11",
+  statuses:{blocked:"Blocked",confirm:"To confirm",todo:"To do",doing:"In progress",waiting:"Waiting on someone",idea:"Idea",done:"Done"},
+  areas:[
+    {id:"acct",name:"Accounts and connections",about:"The free accounts the app needs: Pinterest (to read your secret boards), GitHub (to put the app online) and Google (the Dinners calendar Skylight shows)."},
+    {id:"reels",name:"Husband's share button",about:"Reels he shares from his iPhone land in the Reel ideas tab. Steps: reel-share-button-setup.md."},
+    {id:"live",name:"Go live (version 1)",about:"Turning the preview into the real app on both iPhones."},
+    {id:"proto",name:"Prototype and decisions",about:"What's been built in the preview and what's been decided."},
+    {id:"backlog",name:"Backlog",about:"Ideas for later. Nothing here is decided or urgent. Move one up when you want it.",backlog:true}
+  ],
+  items:[
+    /* Accounts */
+    {area:"acct",title:"Convert Pinterest to a free business account",owner:"Selina",status:"done",next:"Done. Boards stay secret.",date:"2026-12-11"},
+    {area:"acct",title:"Register the Pinterest developer app and ask for Trial access",owner:"Pinterest",status:"waiting",blockedBy:"Pinterest review (emails you, no set timeline)",next:"Submitted 12/11, own boards only. Watch your Gmail for the decision.",date:"2026-12-11"},
+    {area:"acct",title:"Write a one-page privacy policy for the Pinterest app request",owner:"Claude",status:"done",next:"privacy-policy.md.",date:"2026-12-11"},
+    {area:"acct",title:"Privacy policy page",owner:"Claude",status:"done",next:"privacy.html, hosted with the app on GitHub Pages (no Google Doc needed).",date:"2026-12-11"},
+    {area:"acct",title:"App icon",owner:"Claude",status:"done",next:"icon-1024.png for Pinterest; apple-touch-icon.png for the Home Screen.",date:"2026-12-11"},
+    {area:"acct",title:"Create a personal GitHub account",owner:"Selina",status:"done",next:"Done. Kept separate from the work account.",date:"2026-12-11"},
+    {area:"acct",title:"Turn on GitHub Pages for sfpierce19/dinnerplan",owner:"Selina",status:"todo",next:"Files are uploaded; Pages isn't on yet (site shows 404). Settings → Pages → Deploy from a branch → main → / (root). Make the repo name match the links given to Pinterest (dinnerplan vs dinner-plan).",date:"2026-12-11"},
+    {area:"acct",title:"Create the Dinners calendar in Gmail",owner:"Selina",status:"done",next:"Done.",date:"2026-12-11"},
+    {area:"acct",title:"Sync the Dinners calendar to Skylight",owner:"Selina",status:"done",next:"Synced.",date:"2026-12-11"},
+    /* Reels */
+    {area:"reels",title:"Make the Dinner reel ideas Google Form and Sheet",owner:"Selina",status:"todo",next:"Part 1 of the guide (about 10 min, on a computer).",date:"2026-12-11"},
+    {area:"reels",title:"Build the Send to Dinner Ideas shortcut on his iPhone",owner:"Selina + husband",status:"blocked",blockedBy:"The Google Form field codes",next:"Part 2 of the guide (about 10 min).",date:"2026-12-11"},
+    {area:"reels",title:"Publish the sheet and paste the link into Settings",owner:"Selina",status:"blocked",blockedBy:"The Google Form",next:"Part 3 of the guide.",date:"2026-12-11"},
+    {area:"reels",title:"Husband's name for reel labels",owner:"Selina",status:"confirm",next:"Tell Claude, or type it in Settings → Family.",date:"2026-12-11"},
+    /* Go live */
+    {area:"live",title:"Put the app online with GitHub Pages",owner:"Claude",status:"blocked",blockedBy:"dinner-plan repository + Pages",next:"Free web address you add to your Home Screen.",date:"2026-12-11"},
+    {area:"live",title:"Save plans and settings to your Google account",owner:"Claude",status:"blocked",blockedBy:"Google sign-in setup",next:"So you and your husband see the same plan on both phones. Right now the app resets on reload.",date:"2026-12-11"},
+    {area:"live",title:"Add meals straight to the Dinners calendar",owner:"Claude",status:"blocked",blockedBy:"Google sign-in setup",next:"Replaces the calendar-file download.",date:"2026-12-11"},
+    {area:"acct",title:"Set up Google sign-in for the app (free Google Cloud project)",owner:"Selina",status:"doing",next:"About 15 min with Claude walking through it. Lets the app save plans to your Google account and add meals to Dinners.",date:"2026-12-11"},
+    {area:"live",title:"Show real pins and photos from yummy, bread recipes and sugar n sweet",owner:"Claude",status:"blocked",blockedBy:"Pinterest Trial access",next:"Photo spots are already built; placeholders show until then.",date:"2026-12-11"},
+    {area:"live",title:"Read reel ideas from the Google Sheet",owner:"Claude",status:"blocked",blockedBy:"Share button setup",date:"2026-12-11"},
+    {area:"live",title:"Add Dinner Plan to both Home Screens",owner:"Selina",status:"blocked",blockedBy:"App online",next:"Safari → Share → Add to Home Screen.",date:"2026-12-11"},
+    /* Prototype + decisions */
+    {area:"proto",title:"Free web app instead of the App Store",owner:"Selina",status:"done",next:"App Store costs $99 a year. Web app on the Home Screen is free.",date:"2026-12-11"},
+    {area:"proto",title:"Family rules: Taco Tuesday, Pizza Friday, big Sunday meal with meal prep",owner:"Claude",status:"done",next:"Editable in Settings → Theme nights.",date:"2026-12-11"},
+    {area:"proto",title:"Pizza night choices: Ooni at home or pizza out",owner:"Claude",status:"done",date:"2026-12-11"},
+    {area:"proto",title:"Write in any dinner instead of a pin",owner:"Claude",status:"done",date:"2026-12-11"},
+    {area:"proto",title:"Sunday meal prep is breakfast and lunch prep (overnight oats, lunches)",owner:"Claude",status:"done",next:"Starting list and ideas editable in Settings.",date:"2026-12-11"},
+    {area:"proto",title:"All dinners on one board (yummy), sorted by keyword",owner:"Selina",status:"done",date:"2026-12-11"},
+    {area:"proto",title:"Coastal blue design chosen",owner:"Selina",status:"done",date:"2026-12-11"},
+    {area:"proto",title:"Pin photos on every meal",owner:"Claude",status:"done",next:"Placeholders until Pinterest is connected.",date:"2026-12-11"},
+    {area:"proto",title:"Add a veggie and Add a side (pins, quick picks or type your own)",owner:"Claude",status:"done",next:"Dessert only Fri to Sun.",date:"2026-12-11"},
+    {area:"proto",title:"Settings tab where everything is editable",owner:"Claude",status:"done",date:"2026-12-11"},
+    {area:"proto",title:"Reel ideas tab and share-button guide",owner:"Claude",status:"done",date:"2026-12-11"},
+    /* Backlog */
+    {area:"backlog",title:"Grocery list from the week's dinners",owner:"TBD",status:"idea",next:"Pulls ingredients from each pin; check off what you already have."},
+    {area:"backlog",title:"Favorites and \"make again\" ratings",owner:"TBD",status:"idea",next:"Fill empty days would pick favorites more often."},
+    {area:"backlog",title:"Family vote on next week's dinners",owner:"TBD",status:"idea"},
+    {area:"backlog",title:"Weekly reminder to plan the next week",owner:"TBD",status:"idea"},
+    {area:"backlog",title:"Real App Store version",owner:"TBD",status:"idea",next:"Only if it's ever worth $99 a year. Not planned."},
+  ]
+};
+const ORDER=["blocked","confirm","todo","doing","waiting","idea","done"];
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let statusFilter='';
+const isMine=(i)=>/Selina/.test(i.owner)&&!['done','blocked','idea'].includes(i.status)&&!i.blockedBy;
+document.getElementById('updated').textContent='Last updated '+DATA.updated+'. To change anything, tell Claude ("update the Dinner Plan tracker: …").';
+[...new Set(DATA.items.map((i)=>i.owner))].sort().forEach((o)=>document.getElementById('owner').insertAdjacentHTML('beforeend','<option>'+esc(o)+'</option>'));
+DATA.areas.forEach((a)=>document.getElementById('area').insertAdjacentHTML('beforeend','<option value="'+a.id+'">'+esc(a.name)+'</option>'));
+function counts(){
+  const c={};DATA.items.forEach((i)=>{c[i.status]=(c[i.status]||0)+1});
+  let h='<button class="count mine'+(statusFilter==='mine'?' on':'')+'" data-s="mine"><b>'+DATA.items.filter(isMine).length+'</b>Needs Selina</button>';
+  ORDER.forEach((s)=>{if(c[s])h+='<button class="count'+(statusFilter===s?' on':'')+'" data-s="'+s+'"><b>'+c[s]+'</b>'+esc(DATA.statuses[s])+'</button>'});
+  const el=document.getElementById('counts');el.innerHTML=h;
+  el.querySelectorAll('.count').forEach((x)=>x.onclick=()=>{statusFilter=statusFilter===x.dataset.s?'':x.dataset.s;if(statusFilter==='done')document.getElementById('showDone').checked=true;render()});
+}
+function render(){
+  counts();
+  const owner=document.getElementById('owner').value,area=document.getElementById('area').value;
+  const q=document.getElementById('q').value.toLowerCase(),showDone=document.getElementById('showDone').checked;
+  let h='';
+  DATA.areas.forEach((a)=>{
+    if(area&&a.id!==area)return;
+    const items=DATA.items.filter((i)=>i.area===a.id&&(!owner||i.owner===owner)&&(showDone||i.status!=='done')
+      &&(!statusFilter||(statusFilter==='mine'?isMine(i):i.status===statusFilter))
+      &&(!q||(i.title+' '+(i.next||'')+' '+(i.blockedBy||'')+' '+i.owner).toLowerCase().includes(q)))
+      .sort((x,y)=>ORDER.indexOf(x.status)-ORDER.indexOf(y.status));
+    if(!items.length)return;
+    h+='<div class="card'+(a.backlog?' backlog':'')+'"><h2>'+esc(a.name)+'</h2><div class="about">'+esc(a.about)+'</div>';
+    items.forEach((i)=>{
+      h+='<div class="row '+i.status+'"><div><span class="badge s-'+i.status+'">'+esc(DATA.statuses[i.status])+'</span>'+(i.date?'<div class="n">'+esc(i.date)+'</div>':'')+'</div>'+
+        '<div><div class="t">'+esc(i.title)+'</div>'+(i.next?'<div class="n">'+esc(i.next)+'</div>':'')+(i.blockedBy&&i.status!=='done'?'<div class="b">Waiting on: '+esc(i.blockedBy)+'</div>':'')+'</div>'+
+        '<div class="owner">'+esc(i.owner)+'</div></div>';
+    });
+    h+='</div>';
+  });
+  document.getElementById('list').innerHTML=h||'<div class="card empty">Nothing matches.</div>';
+}
+['owner','area','q','showDone'].forEach((id)=>document.getElementById(id).addEventListener('input',render));
+render();
+</script>
+</body></html>
