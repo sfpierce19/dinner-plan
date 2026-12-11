@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinner Plan – blue concept</title>
+<style>
+  :root{
+    --navy:#163E73; --deep:#1F5AA6; --blue:#2F80C8; --sky:#6FA8E0; --mist:#DCEBFA; --wash:#F4F8FC;
+    --ink:#14233B; --muted:#8A98AE; --line:#E6EDF5;
+    --coral:#F2894E; --peach:#F8C79B; --peri:#8FA2F7; --indigo:#2A2F8F; --teal:#4FB3A9; --tealdk:#1F6F6A;
+    --font:"Poppins","Avenir Next Rounded","Avenir Next",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);color:var(--ink);
+    background:radial-gradient(1200px 600px at 10% 0%,#7DB3E6 0%,transparent 60%),radial-gradient(900px 700px at 100% 100%,#3D7DC4 0%,transparent 60%),#5B98D6;
+    min-height:100vh;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;justify-content:center;padding:48px 20px}
+  .phone{width:360px;height:760px;background:#fff;border-radius:44px;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(10,40,90,.35);display:flex;flex-direction:column}
+  .scroll{flex:1;overflow:hidden}
+  /* ---------- Home ---------- */
+  .hero{height:300px;background:var(--navy);position:relative;overflow:hidden}
+  .hero svg{position:absolute;inset:0;width:100%;height:100%}
+  .search{position:absolute;top:44px;left:22px;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
+  .sheet{background:#fff;border-radius:30px 30px 0 0;margin-top:-34px;position:relative;padding:26px 22px 0}
+  h2{font-size:24px;margin:0;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13.5px;margin:4px 0 14px}
+  .cats{display:flex;gap:12px;margin-right:-22px;overflow:hidden}
+  .cat{flex:none;width:136px;height:112px;border-radius:20px;position:relative;overflow:hidden;color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+  .cat .blob{position:absolute;right:-26px;top:-30px;width:96px;height:96px;border-radius:0 0 0 60px}
+  .cat b{position:relative;font-size:15px;font-weight:600}
+  .cat .ic{position:relative;width:26px;height:26px}
+  .cat .dots{position:absolute;right:14px;top:14px;width:4px;height:16px;background:radial-gradient(circle,#fff 1.6px,transparent 2px) 0 0/4px 6px}
+  .next{margin-top:12px;border-radius:22px;background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:18px 18px 16px}
+  .next .blob{position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--deep)}
+  .next small{position:relative;opacity:.85;font-size:12.5px}
+  .next b{position:relative;display:block;font-size:17px;margin:2px 0}
+  .next .meta{position:relative;font-size:12.5px;opacity:.9;display:flex;gap:6px;align-items:center;margin-top:8px}
+  /* ---------- Plan ---------- */
+  .dhead{display:flex;align-items:center;padding:52px 24px 20px;gap:10px;background:var(--wash)}
+  .dhead .big{font-size:46px;font-weight:600;line-height:1}
+  .dhead .dd{color:var(--muted);font-size:13.5px;line-height:1.35}
+  .today{margin-left:auto;background:var(--mist);color:var(--blue);font-weight:600;font-size:15px;padding:9px 16px;border-radius:12px}
+  .strip{background:#fff;border-radius:28px 28px 0 0;display:flex;justify-content:space-between;padding:16px 20px 14px;border-bottom:1px solid var(--line)}
+  .strip div{width:38px;text-align:center;padding:8px 0;border-radius:12px;font-size:11px;color:var(--muted)}
+  .strip div b{display:block;font-size:16px;color:var(--ink);margin-top:3px}
+  .strip div.on{background:var(--coral);color:#fff}
+  .strip div.on b{color:#fff}
+  .strip div i{display:block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin:4px auto 0}
+  .strip div.on i{background:#fff}
+  .cols{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;padding:14px 24px 6px}
+  .tl{display:grid;grid-template-columns:62px 1fr;gap:0 12px;padding:4px 20px 0 24px;position:relative}
+  .tl::before{content:"";position:absolute;left:84px;top:0;bottom:0;width:1px;background:var(--line)}
+  .when{padding-top:14px;font-size:14px;font-weight:600}
+  .when small{display:block;color:var(--muted);font-weight:500;font-size:12.5px;margin-top:4px}
+  .meal{border-radius:18px;background:#F3F5F8;padding:14px 14px 12px;margin:6px 0 10px;position:relative}
+  .meal.hot{background:var(--blue);color:#fff}
+  .meal h3{margin:0;font-size:15.5px;font-weight:600}
+  .meal .ch{font-size:12px;margin-top:2px;opacity:.85}
+  .meal .row{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:9px;opacity:.9}
+  .meal .row + .row{margin-top:5px}
+  .meal .k{position:absolute;right:14px;top:14px;width:4px;height:16px;background:radial-gradient(circle,currentColor 1.6px,transparent 2px) 0 0/4px 6px;opacity:.7}
+  .thumb{width:20px;height:20px;border-radius:50%;flex:none}
+  .meal .pic{position:absolute;right:30px;top:12px;width:46px;height:46px;border-radius:12px}
+  /* ---------- Tab bar ---------- */
+  .tabs{height:82px;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;background:#fff}
+  .tabs span{display:flex;flex-direction:column;align-items:center;gap:5px;color:#9AA6B8}
+  .tabs span.on{color:var(--coral)}
+  .tabs span.on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--coral)}
+  .tabs span:not(.on)::after{content:"";width:5px;height:5px}
+  .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .caption{width:100%;text-align:center;color:#fff;font-family:var(--font);margin-top:-14px}
+  .caption h1{margin:0;font-size:22px;font-weight:600}
+  .caption p{margin:4px 0 0;opacity:.85;font-size:14px}
+</style>
+</head>
+<body>
+<div class="caption"><h1>Dinner Plan, blue concept</h1><p>Based on the layout you shared. Not built yet.</p></div>
+
+<!-- =================== HOME =================== -->
+<div class="phone" aria-label="Home screen concept">
+  <div class="scroll">
+    <div class="hero">
+      <svg viewBox="0 0 360 300" aria-hidden="true">
+        <!-- background leaves / blobs -->
+        <path d="M120 70 C150 20 220 30 240 80 C260 130 200 160 170 150 C130 140 95 115 120 70Z" fill="#245592"/>
+        <path d="M250 40 C290 20 340 50 330 100 C320 140 280 130 265 110 C245 85 225 55 250 40Z" fill="#1D4A82"/>
+        <path d="M40 150 C60 110 110 120 115 160 C120 200 70 220 50 200 C35 185 30 170 40 150Z" fill="#245592"/>
+        <g fill="#4E8FD6">
+          <path d="M150 120 C135 80 150 50 168 40 C172 70 170 100 150 120Z"/>
+          <path d="M150 120 C125 105 105 80 110 60 C135 70 148 95 150 120Z"/>
+          <path d="M272 150 C300 120 330 125 342 135 C318 150 296 160 272 150Z"/>
+          <path d="M272 150 C285 115 280 90 268 75 C255 100 255 130 272 150Z"/>
+        </g>
+        <g fill="#7FB3EA">
+          <path d="M95 175 C70 160 60 140 64 122 C85 132 95 152 95 175Z"/>
+          <path d="M95 175 C108 150 128 142 142 146 C132 166 115 176 95 175Z"/>
+        </g>
+        <!-- plate -->
+        <ellipse cx="190" cy="262" rx="98" ry="14" fill="#102E57"/>
+        <circle cx="190" cy="180" r="84" fill="#EAF3FB"/>
+        <circle cx="190" cy="180" r="62" fill="#fff"/>
+        <circle cx="190" cy="180" r="62" fill="none" stroke="#CFE2F6" stroke-width="5"/>
+        <!-- pasta nest -->
+        <g fill="none" stroke="#F6C46A" stroke-width="6" stroke-linecap="round">
+          <path d="M160 182 C160 160 190 150 205 165 C220 180 205 205 185 200 C168 196 168 178 185 176 C198 175 200 190 190 190"/>
+          <path d="M150 190 C152 150 200 135 222 160"/>
+          <path d="M165 210 C190 222 222 208 228 182"/>
+        </g>
+        <circle cx="178" cy="166" r="7" fill="#E0533F"/><circle cx="208" cy="192" r="6" fill="#E0533F"/><circle cx="200" cy="160" r="5" fill="#E0533F"/>
+        <path d="M172 196 l8 -4 l3 8 z" fill="#4C9A5B"/><path d="M214 172 l8 -2 l-1 8 z" fill="#4C9A5B"/>
+        <!-- fork -->
+        <g fill="#fff"><rect x="78" y="150" width="5" height="34" rx="2.5"/><rect x="87" y="150" width="5" height="34" rx="2.5"/><rect x="96" y="150" width="5" height="34" rx="2.5"/>
+          <path d="M78 180 h23 v6 a11 11 0 0 1 -8 10 v62 a3.5 3.5 0 0 1 -7 0 v-62 a11 11 0 0 1 -8 -10z"/></g>
+        <!-- recipe card stack -->
+        <g transform="translate(288 196)">
+          <rect x="0" y="40" width="78" height="20" rx="6" fill="#F2894E"/><rect x="6" y="44" width="72" height="12" rx="3" fill="#fff"/>
+          <rect x="-6" y="20" width="84" height="20" rx="6" fill="#8FA2F7"/><rect x="0" y="24" width="78" height="12" rx="3" fill="#fff"/>
+          <rect x="4" y="0" width="76" height="20" rx="6" fill="#4FB3A9"/><rect x="10" y="4" width="70" height="12" rx="3" fill="#fff"/>
+          <path d="M22 -2 v16 l5 -4 l5 4 v-16z" fill="#F2894E"/>
+        </g>
+        <!-- calendar tab, from the app icon -->
+        <rect x="164" y="80" width="52" height="24" rx="8" fill="#fff"/><rect x="164" y="80" width="52" height="10" rx="5" fill="#FFB547"/><rect x="164" y="85" width="52" height="5" fill="#FFB547"/>
+        <rect x="176" y="74" width="5" height="13" rx="2.5" fill="#163E73"/><rect x="199" y="74" width="5" height="13" rx="2.5" fill="#163E73"/>
+      </svg>
+      <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+    </div>
+    <div class="sheet">
+      <h2>Theme nights</h2>
+      <p class="sub">This week's lineup</p>
+      <div class="cats">
+        <div class="cat" style="background:var(--coral)"><span class="blob" style="background:var(--peach)"></span><span class="dots"></span>
+          <svg class="ic" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 18 a10 10 0 0 1 20 0 z"/><path d="M7 15 q2 -3 4 0 q2 -3 4 0 q2 -3 4 0"/></svg>
+          <b>Taco Tuesday</b></div>
+        <div class="cat" style="background:var(--peri)"><span class="blob" style="background:var(--indigo)"></span><span class="dots"></span>
+          <svg class="ic" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 6 q9 -4 18 0 l-9 17 z"/><circle cx="11" cy="9" r="1.5" fill="#fff"/><circle cx="15" cy="13" r="1.5" fill="#fff"/></svg>
+          <b>Pizza Friday</b></div>
+        <div class="cat" style="background:var(--teal)"><span class="blob" style="background:var(--tealdk)"></span><span class="dots"></span>
+          <svg class="ic" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 11 h18 v6 a5 5 0 0 1 -5 5 h-8 a5 5 0 0 1 -5 -5 z"/><path d="M2 11 h22 M10 7 q1 -2 0 -4 M15 7 q1 -2 0 -4"/></svg>
+          <b>Big Sunday</b></div>
+      </div>
+      <h2 style="margin-top:24px">Tonight</h2>
+      <p class="sub">Friday, Dec 11</p>
+      <div class="next"><span class="blob"></span>
+        <small>Pizza night</small>
+        <b>Ooni pizza night</b>
+        <div class="meta">Homemade in the Ooni · with side salad</div>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <span class="on"><svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 11h8M8 15h5"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9 L15 12 L10 15Z"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>
+  </nav>
+</div>
+
+<!-- =================== WEEK PLAN =================== -->
+<div class="phone" aria-label="Week plan concept">
+  <div class="scroll" style="background:var(--wash)">
+    <div class="dhead"><span class="big">11</span><span class="dd">Fri<br>Dec 2026</span><span class="today">Today</span></div>
+    <div class="strip">
+      <div>S<b>6</b><i></i></div><div>M<b>7</b><i></i></div><div>T<b>8</b><i></i></div><div>W<b>9</b><i></i></div><div>T<b>10</b><i></i></div>
+      <div class="on">F<b>11</b><i></i></div><div>S<b>12</b><i></i></div>
+    </div>
+    <div style="background:#fff">
+      <div class="cols"><span>Night</span><span style="margin-right:auto;margin-left:40px">Dinner</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A98AE" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M4 17l3 3 3-3M13 6h8M13 12h6M13 18h4"/></svg></div>
+      <div class="tl">
+        <div class="when">Fri<small>Tonight</small></div>
+        <div class="meal hot"><span class="k"></span>
+          <h3>Ooni pizza night</h3><div class="ch">Pizza night · homemade</div>
+          <div class="row"><span class="thumb" style="background:#7FD08A"></span>Veggie: side salad</div>
+          <div class="row"><span class="thumb" style="background:#F6C46A"></span>Side: garlic knots</div>
+        </div>
+        <div class="when">Sat<small>Dec 12</small></div>
+        <div class="meal"><span class="k"></span><span class="pic" style="background:linear-gradient(140deg,#A0453A,#6E2C24)"></span>
+          <h3>Smash burgers</h3><div class="ch">Pinterest · 25 min</div>
+          <div class="row"><span class="thumb" style="background:#4C9A5B"></span>Veggie: roasted green beans</div>
+          <div class="row"><span class="thumb" style="background:#E8B04B"></span>Dessert: brownies</div>
+        </div>
+        <div class="when">Sun<small>Dec 13</small></div>
+        <div class="meal"><span class="k"></span><span class="pic" style="background:linear-gradient(140deg,#6A5ACD,#3F3592)"></span>
+          <h3>Slow cooker pot roast</h3><div class="ch">Big Sunday meal</div>
+          <div class="row"><span class="thumb" style="background:var(--blue)"></span>Meal prep: 3 tasks</div>
+          <div class="row"><span class="thumb" style="background:#B08B5B"></span>Leftovers for lunches</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <span><svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z"/></svg></span>
+    <span class="on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 11h8M8 15h5"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9 L15 12 L10 15Z"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>
+  </nav>
+</div>
+</body>
+</html>
