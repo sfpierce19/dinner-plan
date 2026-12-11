@@ -986,7 +986,7 @@ $("#addPicks").onclick=()=>{
 /* ================= Day sheet ================= */
 let showAll=false,current=null;
 function openDay(d){showAll=false;current=d;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
-function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh()}
+function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh();if(typeof pendingPush!=="undefined"&&pendingPush)setTimeout(()=>{scheduleSave();needSignInToSave()},300)}
 /* Every sheet gets an × in the top right and a "more below" fade while there's more to scroll */
 function finishSheet(s){
   const top=el(`<div class="sheet-top"><button class="sheet-x" type="button" aria-label="Close">×</button></div>`);
@@ -1656,7 +1656,7 @@ async function pullSheet(){
   return"same";
 }
 async function pushSheet(snap,at){
-  if(!signedIn()){setStatus("Saved on this phone · Sign in to share",signIn);return}
+  if(!signedIn()){setStatus("Saved on this phone · Sign in to share",signIn);needSignInToSave();return}
   if(G.sheetId&&store.get("syncedSheet","")!==G.sheetId)return;   /* wait for the first pull */
   if(saving){clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushSheet(snap,at),1500);return}
   saving=true;setStatus("Saving…");
@@ -1773,12 +1773,27 @@ async function syncNow(first){
     if(e.code===403||e.code===404)toast("Can't open the shared sheet. Ask Selina to share it with your Gmail.")}
   finally{syncing=false}
 }
+const busy=()=>$("#sheet").classList.contains("show")||!!document.querySelector(".confirm-wrap");   /* a night or a confirm box is open */
 function onResume(){
   if(!onAppSite())return;
-  if(Date.now()-lastSync<15000)return;                       /* just checked */
-  if($("#sheet").classList.contains("show"))return;          /* don't swap the plan out from under an open night */
-  if(document.querySelector(".confirm-wrap"))return;
-  if(signedIn())syncNow();else quietSignIn();
+  if(Date.now()-lastSync<3000)return;                        /* just checked */
+  if(busy())return;                                          /* don't swap the plan out from under an open night */
+  /* sign-in about to run out (or already out): refresh it now, while nothing is open */
+  if(!signedIn()||G.expires-Date.now()<10*60*1000){if(quietSignIn())return}
+  if(signedIn())syncNow();
+}
+/* While the app is open on screen, check for the other phone's changes about once a minute */
+setInterval(()=>{
+  if(document.visibilityState!=="visible"||!onAppSite()||busy()||syncing)return;
+  if(Date.now()-lastSync<55000)return;
+  if(signedIn())syncNow();
+},15000);
+/* A change made after sign-in ran out: refresh sign-in so it reaches Google (waits until the open night is closed) */
+let pendingPush=false;
+function needSignInToSave(){
+  if(!onAppSite())return;
+  if(busy()){pendingPush=true;return}
+  pendingPush=false;quietSignIn();
 }
 
 /* ---- Start up ---- */
