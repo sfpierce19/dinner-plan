@@ -1,171 +1,1814 @@
-<!doctype html>
-<script type="application/json" id="cowork-artifact-meta">
-{
-  "name": "Food App Project Tracker",
-  "schemaVersion": 1,
-  "description": "Project tracker and backlog for Selina's Dinner Plan (Food App): accounts and connections, husband's share button, go-live work, decisions made, and backlog ideas. Same layout as the Onboarding App Project Tracker. Updated by Claude on request."
-}
-</script>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dinner Plan – Project tracker</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner Plan">
+<meta name="theme-color" content="#FFF6E6">
+<title>Dinner Plan</title>
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-bowl.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
-:root { color-scheme: light; --primary:#2F80C8; --ink:#16324F; --muted:#5D7590; --line:#D3E3F2; --wash:#F6FAFE; --hdr:#EAF3FB;
-  --ok:#1E7B4F; --ok-bg:#E6F3EC; --warn:#8A5A00; --warn-bg:#FFF6D6; --late:#A12B2B; --late-bg:#FBEAEA; }
-* { box-sizing:border-box; }
-body { margin:0; font-family:"Avenir Next",Avenir,system-ui,sans-serif; color:var(--ink); background:#fff; font-size:14px; line-height:1.45; }
-header { background:var(--hdr); padding:20px 22px 16px; }
-h1 { margin:0; font-family:"Avenir Next Rounded","Nunito","Avenir Next",system-ui,sans-serif; font-size:26px; font-weight:700; color:var(--ink); }
-.updated { color:var(--muted); font-size:12.5px; margin-top:4px; }
-main { padding:16px 22px 40px; max-width:1100px; }
-.counts { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-.count { background:var(--wash); border:1.5px solid var(--line); border-radius:14px; padding:8px 14px; min-width:96px; cursor:pointer; font:inherit; color:inherit; text-align:left; }
-.count b { display:block; font-size:20px; font-weight:700; color:var(--ink); }
-.count.on { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary) inset; }
-.count.mine b { color:var(--primary); }
-.filters { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
-select, input[type=search] { font:inherit; font-size:13px; border:1.5px solid var(--line); border-radius:12px; padding:7px 10px; background:#fff; color:var(--ink); }
-label.chk { font-size:13px; display:flex; gap:6px; align-items:center; }
-.card { background:var(--wash); border:1.5px solid var(--line); border-radius:20px; padding:14px 18px; margin-bottom:14px; }
-.card h2 { margin:0; font-size:17px; font-weight:700; }
-.card .about { color:var(--muted); font-size:12.5px; margin:2px 0 8px; max-width:70ch; }
-.card.backlog { background:#fff; border-style:dashed; }
-.row { display:grid; grid-template-columns:128px 1fr 110px; gap:10px; padding:9px 0; border-top:1px solid var(--line); align-items:start; }
-.row:first-of-type { border-top:none; }
-.t { font-weight:600; }
-.n { color:var(--muted); font-size:12.5px; margin-top:2px; }
-.b { font-size:12px; color:var(--late); margin-top:2px; }
-.owner { font-size:12.5px; color:var(--muted); text-align:right; }
-.badge { display:inline-block; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; white-space:nowrap; }
-.s-done { background:var(--ok-bg); border-color:#BFE0CD; color:var(--ok); }
-.s-blocked { background:var(--late-bg); border-color:#EBC3C3; color:var(--late); }
-.s-confirm, .s-waiting { background:var(--warn-bg); border-color:#F0DFA6; color:var(--warn); }
-.s-doing, .s-todo { background:#E5EFF8; border-color:#B8D0EA; color:#12406B; }
-.s-idea { background:#F1ECFA; border-color:#D9CCF0; color:#5B3E96; }
-.row.done .t { color:var(--muted); text-decoration:line-through; }
-.empty { color:var(--muted); font-size:13px; }
-@media (max-width:640px) { .row { grid-template-columns:1fr; } .owner { text-align:left; } }
-</style></head>
+  :root{
+    --hdr:#FFF6E6; --hdr-ink:#24443F;
+    --paper:#FFFFFF; --card:#F7F9F6; --ink:#1E2D2A; --muted:#5F6E69; --line:#DCE5DF;
+    --primary:#355E58; --primary-ink:#FFFFFF; --accent:#355E58;
+    --head:"Avenir Next Rounded","Nunito","Varela Round","Avenir Next",system-ui,sans-serif;
+    --body:"Avenir Next",Avenir,system-ui,sans-serif;
+    --r:20px; --r-sm:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid #8FBFB3;outline-offset:2px}
+  a{color:var(--primary)}
+  img{display:block}
+
+  header.top{background:var(--hdr);color:var(--hdr-ink);padding:18px 20px 0}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto}
+  .brand h1{font-family:var(--head);font-weight:700;font-size:28px;margin:0}
+  .brand small{opacity:.85;font-size:14px}
+  .brand .right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .sync{border:0;background:transparent;color:var(--muted);font-size:12.5px;padding:0;cursor:default}
+  .sync.act{background:var(--primary);color:#fff;padding:4px 12px;border-radius:999px;font-weight:600;cursor:pointer}
+  nav.tabs{display:flex;gap:4px;max-width:1100px;margin:14px auto 0;overflow-x:auto}
+  nav.tabs button{background:transparent;border:0;color:var(--hdr-ink);opacity:.75;padding:10px 14px;border-radius:var(--r-sm) var(--r-sm) 0 0;font-weight:600;white-space:nowrap}
+  nav.tabs button[aria-selected="true"]{background:var(--paper);color:var(--primary);opacity:1}
+  nav.tabs .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--primary);color:#fff;font-size:12px}
+
+  main{max-width:1100px;margin:0 auto;padding:18px 16px 120px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .bar h2{font-family:var(--head);font-weight:700;font-size:24px;margin:0 auto 0 0}
+  .btn{border:1.5px solid var(--primary);background:var(--paper);color:var(--primary);padding:9px 14px;border-radius:999px;font-weight:600;font-size:15px}
+  .btn.solid{background:var(--primary);color:var(--primary-ink)}
+  .btn.ghost{border-color:var(--line);color:var(--ink)}
+  .btn.small{font-size:13px;padding:5px 11px}
+  .icon-btn{border:1.5px solid var(--line);background:var(--card);width:38px;height:38px;border-radius:50%;font-size:18px;line-height:1}
+  .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+  .seg button{border:0;background:transparent;padding:7px 14px;font-weight:600;font-size:14px}
+  .seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip img,.chip .mini{width:22px;height:22px;border-radius:50%;object-fit:cover;margin-left:-6px;flex:none}
+  .muted{color:var(--muted);font-size:14px}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:0 0 12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+  /* Photos: real Pinterest image when connected, a soft stand-in otherwise */
+  .photo{position:relative;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .photo.stand::before{content:"";position:absolute;left:50%;top:52%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.0) 0 54%,rgba(255,255,255,.55) 55% 62%,rgba(255,255,255,.25) 63% 100%)}
+  .photo.stand::after{content:"";position:absolute;left:50%;top:52%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.55),rgba(255,255,255,.15) 60%)}
+
+  /* Month grid */
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0}
+  .day{position:relative;min-height:132px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden}
+  .day.out{visibility:hidden}
+  .day .photo{height:46px;flex:none}
+  .day .in{padding:6px 8px 8px;display:flex;flex-direction:column;gap:3px;flex:1}
+  .day .num{position:absolute;top:5px;left:6px;z-index:1;background:#fff;border-radius:999px;min-width:24px;padding:0 6px;text-align:center;font-family:var(--head);font-weight:700;font-size:13px}
+  .day.empty .num{position:static;background:transparent;padding:0;text-align:left}
+  .theme{white-space:nowrap;font-size:11px;font-weight:700;color:#fff;align-self:flex-start;padding:1px 7px;border-radius:999px}
+  .day .theme{position:absolute;top:5px;right:5px;z-index:1}
+  .day.empty .theme{position:static}
+  .day .meal{font-size:13px;font-weight:600;line-height:1.25}
+  .day .extra{font-size:11px;color:var(--muted)}
+  .day.empty .in{padding:8px}
+  .day.empty .meal{color:var(--muted);font-weight:500}
+  .day.filled{border-color:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+  .day .prep{margin-top:auto;font-size:11px;font-weight:700;color:var(--primary)}
+
+  /* Week list */
+  .week{display:flex;flex-direction:column;gap:8px}
+  .wrow{display:grid;grid-template-columns:52px 72px 1fr auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px 10px 12px;text-align:left;width:100%}
+  .wrow .d{font-family:var(--head);font-weight:700;line-height:1.1;text-align:center}
+  .wrow .d b{display:block;font-size:24px}
+  .wrow .d span{font-size:13px;color:var(--muted)}
+  .wrow .photo{width:72px;height:72px;border-radius:var(--r-sm)}
+  .wrow .empty-ph{width:72px;height:72px;border-radius:var(--r-sm);border:1.5px dashed var(--line)}
+  .wrow .m{font-size:17px;font-weight:700}
+  .wrow .x{font-size:13px;color:var(--muted)}
+
+  /* Cards */
+  .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+  .pin{justify-content:flex-start;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;width:100%}
+  .pin .photo{height:150px}
+  .pin.reel .photo{height:200px}
+  .pin .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .pin h3{font-size:15px;margin:0;line-height:1.25}
+  .pin p{margin:0;font-size:12.5px;color:var(--muted)}
+  .pin[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .tick{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--primary);display:none;align-items:center;justify-content:center;font-weight:800}
+  .pin[aria-pressed="true"] .tick{display:flex}
+  .play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92)}
+  .play::after{content:"";position:absolute;left:17px;top:13px;border-left:14px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent}
+  .tag{display:inline-flex;align-self:flex-start;font-size:11.5px;font-weight:700;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+
+  .paste{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);padding:12px;margin-bottom:16px}
+  input[type=text],input:not([type]),select,textarea{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+  @media (max-width:640px){.paste{grid-template-columns:1fr}}
+
+  .tray{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:none;z-index:5}
+  .tray.show{display:block}
+  .tray .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tray .in div{margin-right:auto}
+
+  /* Day sheet */
+  .scrim{position:fixed;inset:0;background:rgba(30,45,42,.4);display:none;z-index:10}
+  .scrim.show{display:block}
+  .sheet{position:fixed;z-index:11;left:50%;bottom:0;transform:translate(-50%,100%);width:min(640px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:26px 26px 0 0;padding:0 18px 28px;transition:transform .22s ease}
+  .sheet.show{transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+  .sheet .hero{margin:0 -18px 14px;height:170px}
+  .sheet .hero.none{height:18px;background:none}
+  .sheet h2{font-family:var(--head);font-weight:700;margin:0 0 2px;font-size:24px}
+  .sheet .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .sheet h3{font-size:15px;margin:20px 0 8px}
+  .current{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px}
+  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .quick button{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:12px;text-align:left;font-weight:700}
+  .quick button small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+  .quick button[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+  .opt{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+  .opt .photo{height:84px}
+  .opt span.t{display:block;padding:6px 8px 8px;font-size:13px;font-weight:700;line-height:1.25}
+  .opt small{display:block;color:var(--muted);font-size:11.5px;font-weight:500}
+  .opt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .checklist .item{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .checklist .item label{display:flex;gap:10px;align-items:center;flex:1}
+  .checklist input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary)}
+  .rm{border:0;background:transparent;color:var(--muted);font-size:20px;padding:0 6px;line-height:1}
+  .addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .addrow input{flex:1 1 160px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  details.write{margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+  details.write summary{font-weight:700;cursor:pointer}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;display:none;z-index:20}
+  .toast.show{display:block}
+
+  /* Settings */
+  .settings{max-width:760px}
+  .set{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+  .set h3{font-family:var(--head);font-size:18px;margin:0 0 2px}
+  .set > p{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:62ch}
+  .field{display:grid;gap:4px;margin-bottom:10px}
+  .field label{font-size:13px;font-weight:700}
+  .nights{display:grid;gap:8px}
+  .night{display:grid;grid-template-columns:52px 150px 1fr 1.4fr;gap:8px;align-items:center}
+  .night b{font-size:14px}
+  @media (max-width:640px){.night{grid-template-columns:44px 1fr}.night input{grid-column:2}}
+  .list .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .list .li span{flex:1}
+
+
+  /* Settings extras */
+  .night input:disabled{display:none}
+  .ord{display:inline-flex;gap:4px}
+  .ob{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:13px;line-height:1;padding:0}
+  .ob:disabled{opacity:.3;cursor:default}
+  .saved{display:inline-block;margin-left:6px;font-weight:600;color:var(--primary)}
+  .set-head{display:flex;align-items:center;gap:10px}
+  .set-head h3{margin:0;flex:1}
+  .mv{display:flex;gap:6px}
+  .icon-btn.sm{width:32px;height:32px;font-size:15px}
+  .icon-btn:disabled{opacity:.35;cursor:default}
+  .set > p{margin:4px 0 12px}
+  .sub-h{margin:18px 0 8px;font-size:14px}
+  .theme-edit{border:1.5px solid var(--line);border-radius:var(--r-sm);background:#fff;padding:10px 12px;margin-bottom:8px}
+  .theme-edit summary{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .theme-edit summary i{width:14px;height:14px;border-radius:4px;flex:none}
+  .theme-edit summary .muted{margin-left:auto;font-size:12.5px}
+  .theme-edit[open] summary{margin-bottom:10px}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line)}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--ink)}
+  .list .li select,.addrow select{flex:none;width:auto}
+  .btn.danger{background:#C0392B;border-color:#C0392B;color:#fff}
+  .confirm-wrap{position:fixed;inset:0;z-index:30;background:rgba(30,45,42,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+  .confirm{background:#fff;border-radius:var(--r);padding:22px 20px 18px;max-width:380px;width:100%}
+  .confirm h2{font-family:var(--head);margin:0 0 6px;font-size:21px}
+  .confirm p{margin:0;color:var(--muted);font-size:15px}
+  .confirm .row{justify-content:flex-end}
+
+  /* Welcome screen */
+  .welcome{position:fixed;inset:0;z-index:25;background:linear-gradient(180deg,#FFF6E6 0%,#FFFFFF 62%);display:flex;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));overflow:auto}
+  .welcome[hidden]{display:none}
+  .w-in{width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .w-icon{width:92px;height:92px;margin-bottom:18px;border-radius:22px;box-shadow:0 10px 24px rgba(53,94,88,.25)}
+  .w-hello{margin:0;color:var(--muted);font-size:15px}
+  .welcome h1{font-family:var(--head);font-weight:700;font-size:34px;line-height:1.12;margin:6px 0 22px;color:var(--ink)}
+  .w-tonight{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px;text-align:left}
+  .w-tonight .photo{width:64px;height:64px;border-radius:var(--r-sm);flex:none}
+  .w-tonight .empty-ph{width:64px;height:64px;border-radius:var(--r-sm);border:1.5px dashed var(--line);flex:none}
+  .w-tonight small{display:block;color:var(--muted);font-size:13px}
+  .w-tonight b{font-size:17px}
+  .w-week{margin:14px 0 22px;color:var(--muted);font-size:15px}
+  .w-dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+  .w-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+  .w-dots i.on{background:var(--primary)}
+  .w-btns{display:flex;flex-direction:column;gap:10px;width:100%}
+  .w-btns .btn{padding:14px;font-size:17px}
+  .w-link{border:0;background:transparent;color:var(--primary);font-weight:600;font-size:15px;margin-top:14px;padding:6px}
+  @media (max-width:640px){
+    .brand h1{font-size:23px}
+    .grid{gap:3px}
+    .day{min-height:84px;border-radius:10px}
+    .day .photo{height:26px}
+    .day .in{padding:4px 5px}
+    .day .meal{font-size:11px}
+    .day .theme,.day .extra,.day .prep{display:none}
+    .wrow{grid-template-columns:40px 56px 1fr;gap:10px}
+    .wrow .photo,.wrow .empty-ph{width:56px;height:56px}
+    .wrow > :nth-child(4){display:none}
+  }
+
+  /* ================= Blue redesign (based on the layout Selina shared) ================= */
+  :root{
+    --paper:#FFFFFF; --card:#F3F5F1; --ink:#1E2D2A; --muted:#66736E; --line:#E3E8E3;
+    --primary:#355E58; --primary-ink:#FFFFFF; --navy:#355E58; --deep:#2C4F4A; --wash:#F5F7F4; --mist:#E6EFEC;
+    --coral:#EC7F63;
+    --head:ui-rounded,"SF Pro Rounded","Avenir Next Rounded","Nunito","Avenir Next",system-ui,sans-serif;
+    --body:-apple-system,"SF Pro Text","Avenir Next",system-ui,sans-serif;
+    --r:20px; --r-sm:14px;
+  }
+  body{background:#fff}
+  .app{max-width:560px;margin:0 auto;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .page{padding:calc(22px + env(safe-area-inset-top)) 20px 24px}
+  .page-head{margin-bottom:16px}
+  .page-head h1{font-family:var(--head);font-weight:700;font-size:30px;margin:0;letter-spacing:-.01em}
+  .page-head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+  .btn{border-radius:14px}
+  .btn.solid{background:var(--primary);border-color:var(--primary)}
+
+  /* Splash: shows briefly, then fades to Home */
+  .splash{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 0%,#FFF6E6 0%,#F1E2C8 75%);color:#355E58;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .45s ease,visibility .45s}
+  .splash.out{opacity:0;visibility:hidden}
+  .splash img{width:96px;height:96px;border-radius:22px;box-shadow:0 14px 30px rgba(30,45,42,.22)}
+  .splash h1{font-family:var(--head);font-size:30px;line-height:1.15;margin:22px 0 6px;max-width:16ch}
+  .splash p{margin:0;opacity:.8;font-size:15px}
+  @media (prefers-reduced-motion:reduce){.splash{transition:none}}
+
+  /* Tab bar */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;padding:8px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#94A19B;font-size:11px;font-weight:600;min-width:60px;padding:4px 2px}
+  .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent}
+  .tabbar button[aria-selected="true"]{color:var(--coral)}
+  .tabbar button[aria-selected="true"]::after{background:var(--coral)}
+  .tabbar .count{position:absolute;top:0;right:10px;min-width:18px;height:18px;border-radius:999px;background:var(--coral);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+  .tabbar .count:empty{display:none}
+
+  /* Home */
+  .hero{position:relative;height:290px;background:var(--navy);overflow:hidden}
+  .hero .art{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:min(100%,440px);height:auto}
+  .search-btn{position:absolute;z-index:1;top:calc(18px + env(safe-area-inset-top));left:20px;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.14);border:0;display:flex;align-items:center;justify-content:center}
+  .hero .sync{position:absolute;z-index:1;top:calc(30px + env(safe-area-inset-top));right:20px;color:#fff;opacity:.85;font-size:12.5px}
+  .hero .sync.act{background:#fff;color:var(--navy);opacity:1}
+  .home-sheet{position:relative;background:#fff;border-radius:30px 30px 0 0;margin-top:-34px;padding:24px 20px 12px}
+  .greet{margin:0 0 4px;color:var(--muted);font-size:14px}
+  .h{font-family:var(--head);font-weight:700;font-size:24px;margin:0;letter-spacing:-.01em}
+  .home-sheet .sub{color:var(--muted);font-size:13.5px;margin:3px 0 12px}
+  .big-card{position:relative;overflow:hidden;width:100%;text-align:left;border:0;border-radius:22px;background:var(--primary);color:#fff;padding:16px;display:flex;gap:14px;align-items:center}
+  .big-card::before{content:"";position:absolute;right:-40px;top:-50px;width:150px;height:150px;border-radius:50%;background:var(--deep)}
+  .big-card > *{position:relative}
+  .big-card .photo{width:74px;height:74px;border-radius:16px;flex:none}
+  .big-card small{display:block;opacity:.85;font-size:12.5px}
+  .big-card b{display:block;font-size:18px;line-height:1.25;margin:2px 0}
+  .big-card .x{font-size:13px;opacity:.9}
+  .big-card.empty{background:var(--card);color:var(--ink);border:1.5px dashed #C6D3CC}
+  .big-card.empty::before{display:none}
+  .week-card{background:var(--card);border-radius:22px;padding:16px}
+  .week-card .dots{display:flex;gap:8px;margin:0 0 14px}
+  .week-card .dots span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+  .week-card .dots i{display:block;height:8px;border-radius:999px;background:#D6E0DA;margin-top:5px}
+  .week-card .dots i.on{background:var(--primary)}
+  .week-card .btn{width:100%;padding:13px;font-size:16px}
+  .cats{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cat{flex:none;scroll-snap-align:start;width:144px;height:118px;border-radius:20px;position:relative;overflow:hidden;color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:space-between;border:0;text-align:left;background:var(--c)}
+  .cat::before{content:"";position:absolute;right:-28px;top:-32px;width:100px;height:100px;border-radius:0 0 0 64px;background:var(--b)}
+  .cat > *{position:relative}
+  .cat svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .cat b{font-size:15px;line-height:1.2}
+  .cat small{display:block;font-size:11.5px;opacity:.85;font-weight:500}
+  .cat.add{background:var(--card);color:var(--primary);border:1.5px dashed #C6D3CC;justify-content:center;align-items:center;text-align:center}
+  .cat.add::before{display:none}
+  .reel-row{margin-top:22px;width:100%;display:flex;align-items:center;gap:12px;border:0;background:var(--mist);color:var(--navy);border-radius:18px;padding:14px 16px;font-weight:600;text-align:left}
+  .reel-row::after{content:"›";margin-left:auto;font-size:22px;line-height:1}
+
+  /* Plan */
+  .plan{background:var(--wash);min-height:100vh}
+  .dhead{display:flex;align-items:center;gap:10px;padding:calc(24px + env(safe-area-inset-top)) 22px 20px}
+  .dhead .big{font-family:var(--head);font-size:48px;font-weight:600;line-height:1}
+  .dhead .dd{color:var(--muted);font-size:14px;line-height:1.35}
+  .today{margin-left:auto;border:0;background:var(--mist);color:var(--primary);font-weight:700;font-size:15px;padding:9px 16px;border-radius:12px}
+  .today[hidden]{display:none}
+  .plan-body{background:#fff;border-radius:28px 28px 0 0;padding:14px 16px 20px;min-height:70vh}
+  .navrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .navrow b{font-size:15px;min-width:0}
+  .navrow .seg{margin-left:auto}
+  .navrow .icon-btn{width:34px;height:34px;background:#fff}
+  .strip{display:flex;justify-content:space-between;gap:4px;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+  .strip[hidden]{display:none}
+  .strip button{flex:1;max-width:46px;border:0;background:none;border-radius:13px;padding:8px 0 6px;font-size:11px;color:var(--muted);font-weight:600}
+  .strip button b{display:block;font-size:17px;color:var(--ink);margin-top:2px}
+  .strip button i{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}
+  .strip button i.on{background:var(--primary)}
+  .strip button[aria-pressed="true"]{background:var(--coral);color:#fff}
+  .strip button[aria-pressed="true"] b{color:#fff}
+  .strip button[aria-pressed="true"] i.on{background:#fff}
+  .actions{display:flex;gap:8px;padding:12px 0 4px}
+  .actions .btn{flex:1;padding:11px 8px}
+  .cols{display:flex;gap:30px;color:var(--muted);font-size:13px;padding:12px 6px 4px}
+  .cols[hidden]{display:none}
+  .tl{display:grid;grid-template-columns:56px 1fr;gap:0 12px;position:relative}
+  .tl::before{content:"";position:absolute;left:62px;top:0;bottom:0;width:1px;background:var(--line)}
+  .when{padding:16px 0 0 6px;font-size:14px;font-weight:700}
+  .when small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:3px}
+  .meal{position:relative;width:100%;text-align:left;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:14px 14px 12px;margin:6px 0 8px;min-height:84px;scroll-margin:120px}
+  .meal.hot{background:var(--primary);color:#fff}
+  .meal h3{margin:0;font-size:15.5px;font-weight:700;padding-right:58px;line-height:1.25}
+  .meal .ch{font-size:12.5px;margin-top:3px;opacity:.85;padding-right:58px}
+  .meal .rw{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:7px;opacity:.92}
+  .meal .rw i{width:16px;height:16px;border-radius:50%;flex:none;background:var(--c)}
+  .meal .photo{position:absolute;right:12px;top:12px;width:48px;height:48px;border-radius:12px}
+  .meal.empty{background:#fff;border:1.5px dashed #C6D3CC;color:var(--muted)}
+  .meal.empty h3{color:var(--muted);font-weight:600}
+  .meal .tag{position:static;display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#fff;padding:1px 8px;border-radius:999px;background:var(--c);border:0}
+  .clear-link{display:block;margin:18px auto 0;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline}
+  #legend:empty{display:none}
+  #legend{margin-top:12px}
+
+  /* Pinterest browser */
+  .searchbox{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:0 14px;color:var(--muted);margin-bottom:12px}
+  .searchbox input{flex:1;border:0;background:transparent;padding:13px 0;font-size:16px;color:var(--ink);outline:none}
+  .searchbox:focus-within{box-shadow:0 0 0 2px var(--primary)}
+  .board-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px 10px;padding:0 20px;scrollbar-width:none}
+  .board-chips::-webkit-scrollbar{display:none}
+  .board-chips .chip{white-space:nowrap;padding:8px 14px}
+  .board-chips .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary)}
+  .quick-chips .chip{font-size:13px;padding:4px 11px}
+  .masonry{columns:2;column-gap:12px}
+  @media (min-width:520px){.masonry{columns:3}}
+  .masonry .pin{break-inside:avoid;margin-bottom:12px;display:inline-flex;width:100%}
+  .masonry .pin .photo{height:var(--h,150px)}
+  .pin .body{gap:2px}
+  .pin .open{position:absolute;z-index:2;bottom:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;font-size:15px}
+  .empty-note{background:var(--card);border-radius:16px;padding:18px;color:var(--muted);text-align:center;column-span:all}
+
+  /* Day sheet, tray and toast sit above the tab bar */
+  .tray{bottom:calc(64px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+  .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .sheet{z-index:12}.scrim{z-index:11}
+  .sheet h2{font-family:var(--head)}
+  .settings .set{background:var(--card);border:0}
+  .paste{border-radius:18px}
+
+  [hidden]{display:none!important}
+  .gear-btn{left:auto;right:20px}
+  .greet .sync{font-size:12.5px;color:var(--muted);vertical-align:baseline}
+  .greet .sync.act{background:var(--primary);color:#fff;padding:3px 10px;border-radius:999px;margin-left:4px}
+  .grocery-row{margin-top:10px}
+  .grocery-btn{width:100%;margin-top:8px;padding:11px}
+  .back{border:0;background:none;color:var(--primary);font-weight:600;font-size:16px;padding:0;margin:0 0 10px}
+  .fav{position:absolute;z-index:3;top:8px;left:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:var(--coral);font-size:17px;line-height:32px;padding:0;text-align:center}
+  .fav[aria-pressed="true"]{background:var(--coral);color:#fff}
+  .current .fav{position:static;flex:none;border:1.5px solid var(--line)}
+  .checklist.grocery .item label span small{display:block;color:var(--muted);font-size:12.5px}
+  .checklist.grocery .item b{font-weight:600}
+  .checklist.grocery .item.gone{opacity:.35;text-decoration:line-through;transition:opacity .2s}
+  .paste select{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+  @media (min-width:641px){.paste{grid-template-columns:1fr 1fr auto auto}}
+  @media (max-width:380px){.cols{gap:20px}.tl{grid-template-columns:48px 1fr}.tl::before{left:54px}}
+
+  .day .meal-n{font-size:13px;font-weight:600;line-height:1.25}
+  .day.empty .meal-n{color:var(--muted);font-weight:500}
+  .day.is-today{outline:2px solid var(--coral);outline-offset:1px}
+  @media (max-width:640px){.day .meal-n{font-size:11px}}
+
+  /* ===== Round 10: calendar shows planned vs open without color coding ===== */
+  .day,.day.filled,.day.empty{box-shadow:none;--c:transparent}
+  .day.filled{background:#fff;border:1.5px solid #D4DDD7;box-shadow:0 1px 3px rgba(30,45,42,.07)}
+  .day.empty{background:transparent;border:1.5px dashed #CCD8D1}
+  .day.empty .meal-n{font-size:20px;font-weight:300;color:#B3C0B9;line-height:1;margin-top:auto;align-self:center;padding-bottom:6px}
+  .day.past{opacity:.5}
+  .day .in{padding:6px 7px 8px}
+  .day .top{display:flex;align-items:center;justify-content:space-between}
+  .day .num,.day.empty .num{position:static;background:none;padding:0;min-width:0;text-align:left;font-size:13px}
+  .day .ok{width:16px;height:16px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:800}
+  .day .theme,.day.empty .theme{position:static;background:none;color:var(--muted);padding:0;font-size:10.5px;font-weight:600;white-space:normal;line-height:1.2}
+  @media (max-width:640px){.day .ok{width:13px;height:13px;font-size:8px;line-height:13px}.day .in{padding:4px 4px 5px}}
+  .meal.filled{background:#fff;border:1.5px solid #E0E7E2;box-shadow:0 1px 4px rgba(30,45,42,.06)}
+  .meal.empty{background:transparent}
+  .meal.hot,.meal.filled.hot{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .meal.empty.hot{border:2px dashed var(--ink)}
+  .meal .rw{opacity:1;color:var(--muted);font-size:12.5px;margin-top:4px}
+  .meal .ch{color:var(--muted);opacity:1}
+  .meal.past{opacity:.5}
+  .meal .plus{font-weight:400;margin-right:2px}
+  .meal .done-mark{position:absolute;right:14px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cat{color:var(--ink,#fff)}
+  .cat svg{stroke:currentColor}
+
+  /* ===== No zooming on tap: iPhone zooms into any text box under 16px, and on double taps ===== */
+  html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+  input,select,textarea{font-size:16px!important}
+  button,a,.pin,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+  /* ===== Sheet: close × and "more below" hint ===== */
+  .sheet-top{position:sticky;top:0;height:0;z-index:5}
+  .sheet-x{position:absolute;right:-6px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(30,45,42,.18);color:var(--ink);font-size:22px;line-height:34px;padding:0;text-align:center}
+  .sheet{scrollbar-width:thin;scrollbar-color:#B8C7BF transparent}
+  .sheet::-webkit-scrollbar{width:6px}
+  .sheet::-webkit-scrollbar-thumb{background:#B8C7BF;border-radius:6px}
+  .sheet-more{position:sticky;bottom:0;margin:8px -18px -28px;height:64px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;pointer-events:none;
+    background:linear-gradient(rgba(255,255,255,0),#fff 70%);transition:opacity .2s}
+  .sheet-more span{font-size:12.5px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+  .sheet-more span::after{content:" ↓"}
+  .sheet.at-end .sheet-more{opacity:0}
+
+  /* ===== Tab bar: smaller, more like a regular iPhone app ===== */
+  .tabbar{padding:6px 4px calc(2px + env(safe-area-inset-bottom));background:rgba(249,250,252,.92);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:.5px solid rgba(30,45,42,.15)}
+  .tabbar button{gap:2px;font-size:10px;font-weight:500;min-width:54px;padding:2px 2px 0;color:#8E9B95}
+  .tabbar svg{width:21px;height:21px;stroke-width:1.7}
+  .tabbar button::after{display:none}
+  .tabbar .count{top:-2px;right:8px;min-width:16px;height:16px;line-height:16px;font-size:10px;padding:0 4px}
+  .tray{bottom:calc(50px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+
+  /* ===== Settings lists: names are editable in place ===== */
+  .list .li .li-edit{flex:1;min-width:0;border:1.5px solid transparent;background:transparent;padding:6px 8px;margin-left:-8px;border-radius:10px}
+  .list .li .li-edit:hover{border-color:var(--line)}
+  .list .li .li-edit:focus{border-color:var(--primary);background:#fff;outline:none}
+
+  /* ===== Grocery: "don't need" and learned suggestions ===== */
+  .checklist .item .skip{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;padding:2px 6px}
+  .maybe-note{margin:4px 0 6px;color:var(--muted);font-size:13.5px}
+
+  /* ===== Round 11: one color bar marks planned days (month: across the date; week: on the date side) ===== */
+  :root{--filled:#72B0AB;--filled-ink:#1E2D2A;--open:#F1F3EF}
+  .day.filled{border:1.5px solid #E0E7E2;box-shadow:none}
+  .day .top{margin:-6px -7px 5px;padding:3px 7px}
+  .day.filled .top{background:var(--filled);color:var(--filled-ink);margin:-6px -7px 5px;padding:3px 7px}
+  .day.empty{background:var(--open);border:1.5px solid transparent}
+  .day.empty .num{color:#8D9993}
+  @media (max-width:640px){.day .top,.day.filled .top{margin:-4px -3px 4px;padding:2px 4px}}
+  .when{margin:6px 0 8px;padding:14px 4px 10px 8px;border-radius:14px;align-self:stretch}
+  .when.filled{background:var(--filled);color:var(--filled-ink)}
+  .when.filled small{color:var(--filled-ink);opacity:.8}
+  .when.past{opacity:.5}
+  .meal.empty{background:var(--open);border:1.5px solid transparent}
+  .meal.empty.hot{border:2px solid var(--ink)}
+  .strip button i.on,.week-card .dots i.on{background:var(--filled)}
+
+  /* ===== Round 12: month names fit their box; "Your own dinners" row ===== */
+  .day .meal-n{display:block;overflow-wrap:normal;word-break:normal;hyphens:manual;line-height:1.18}
+  .day .meal-n.squeeze{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+  input[type=url]{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+  .day{min-height:96px}
+  @media (max-width:640px){.day{min-height:92px}.day .in{padding-left:3px;padding-right:3px}.day .meal-n{font-size:11px;font-weight:700;letter-spacing:-.2px}}
+  .addrow.mine .w-name{flex:1 1 0}
+  .addrow.mine .w-url{flex:1 1 100%}
+</style>
+</head>
 <body>
-<header><h1>Dinner Plan project tracker</h1>
-<div class="updated" id="updated"></div></header>
-<main>
-<div class="counts" id="counts"></div>
-<div class="filters">
-  <select id="owner" aria-label="Owner"><option value="">Everyone</option></select>
-  <select id="area" aria-label="Area"><option value="">All areas</option></select>
-  <input type="search" id="q" placeholder="Search" aria-label="Search">
-  <label class="chk"><input type="checkbox" id="showDone"> Show done</label>
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <img src="data:image/png;base64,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" alt="">
+  <h1>Ready to plan your week?</h1>
+  <p id="splashHello"></p>
 </div>
-<div id="list"></div>
-</main>
+
+<div class="app">
+  <!-- ================= HOME ================= -->
+  <section id="tab-home">
+    <div class="hero">
+      <button class="search-btn" id="heroSearch" aria-label="Search your Pinterest boards">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </button>
+      <button class="search-btn gear-btn" id="heroSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+      <svg class="art" viewBox="0 0 360 300" aria-hidden="true">
+        <path d="M120 70 C150 20 220 30 240 80 C260 130 200 160 170 150 C130 140 95 115 120 70Z" fill="#44706A"/>
+        <path d="M250 40 C290 20 340 50 330 100 C320 140 280 130 265 110 C245 85 225 55 250 40Z" fill="#2C4F4A"/>
+        <path d="M40 150 C60 110 110 120 115 160 C120 200 70 220 50 200 C35 185 30 170 40 150Z" fill="#44706A"/>
+        <g fill="#6E9C8F"><path d="M150 120 C135 80 150 50 168 40 C172 70 170 100 150 120Z"/><path d="M150 120 C125 105 105 80 110 60 C135 70 148 95 150 120Z"/>
+          <path d="M272 150 C300 120 330 125 342 135 C318 150 296 160 272 150Z"/><path d="M272 150 C285 115 280 90 268 75 C255 100 255 130 272 150Z"/></g>
+        <g fill="#9CC3B8"><path d="M95 175 C70 160 60 140 64 122 C85 132 95 152 95 175Z"/><path d="M95 175 C108 150 128 142 142 146 C132 166 115 176 95 175Z"/></g>
+        <ellipse cx="190" cy="262" rx="98" ry="14" fill="#243F3B"/>
+        <circle cx="190" cy="180" r="84" fill="#FFF6E6"/><circle cx="190" cy="180" r="62" fill="#fff"/>
+        <circle cx="190" cy="180" r="62" fill="none" stroke="#F1E2C8" stroke-width="5"/>
+        <g fill="none" stroke="#F6C46A" stroke-width="6" stroke-linecap="round">
+          <path d="M160 182 C160 160 190 150 205 165 C220 180 205 205 185 200 C168 196 168 178 185 176 C198 175 200 190 190 190"/>
+          <path d="M150 190 C152 150 200 135 222 160"/><path d="M165 210 C190 222 222 208 228 182"/></g>
+        <circle cx="178" cy="166" r="7" fill="#E0533F"/><circle cx="208" cy="192" r="6" fill="#E0533F"/><circle cx="200" cy="160" r="5" fill="#E0533F"/>
+        <path d="M172 196 l8 -4 l3 8 z" fill="#4C9A5B"/><path d="M214 172 l8 -2 l-1 8 z" fill="#4C9A5B"/>
+        <g fill="#fff"><rect x="78" y="150" width="5" height="34" rx="2.5"/><rect x="87" y="150" width="5" height="34" rx="2.5"/><rect x="96" y="150" width="5" height="34" rx="2.5"/>
+          <path d="M78 180 h23 v6 a11 11 0 0 1 -8 10 v62 a3.5 3.5 0 0 1 -7 0 v-62 a11 11 0 0 1 -8 -10z"/></g>
+        <g transform="translate(288 196)">
+          <rect x="0" y="40" width="78" height="20" rx="6" fill="#EC7F63"/><rect x="6" y="44" width="72" height="12" rx="3" fill="#fff"/>
+          <rect x="-6" y="20" width="84" height="20" rx="6" fill="#D1A894"/><rect x="0" y="24" width="78" height="12" rx="3" fill="#fff"/>
+          <rect x="4" y="0" width="76" height="20" rx="6" fill="#72B0AB"/><rect x="10" y="4" width="70" height="12" rx="3" fill="#fff"/>
+          <path d="M22 -2 v16 l5 -4 l5 4 v-16z" fill="#EC7F63"/></g>
+      </svg>
+    </div>
+    <div class="home-sheet">
+      <p class="greet"><span id="greet"></span> <button class="sync" id="syncStatus" type="button"></button></p>
+      <h2 class="h">Tonight</h2>
+      <p class="sub" id="tonightDate"></p>
+      <div id="tonight"></div>
+
+      <h2 class="h" style="margin-top:26px">Next week</h2>
+      <p class="sub" id="nextRange"></p>
+      <div class="week-card" id="nextWeek"></div>
+      <button class="reel-row grocery-row" id="homeGrocery">This week's grocery list</button>
+
+      <h2 class="h" style="margin-top:26px">Theme nights</h2>
+      <p class="sub">Your weekly lineup</p>
+      <div class="cats" id="themeCards"></div>
+
+      <button class="reel-row" id="homeReels" hidden></button>
+    </div>
+  </section>
+
+  <!-- ================= PLAN ================= -->
+  <section id="tab-plan" class="plan" hidden>
+    <div class="dhead">
+      <span class="big" id="pDay"></span><span class="dd" id="pDd"></span>
+      <button class="today" id="todayBtn">Today</button>
+    </div>
+    <div class="plan-body">
+      <div class="navrow">
+        <button class="icon-btn" id="prev" aria-label="Previous">‹</button>
+        <b id="rangeLabel"></b>
+        <button class="icon-btn" id="next" aria-label="Next">›</button>
+        <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="week">Week</button><button data-v="month">Month</button></div>
+      </div>
+      <div class="strip" id="strip"></div>
+      <div class="actions">
+        <button class="btn solid" id="autofill">Fill empty days</button>
+        <button class="btn" id="sendSkylight">Send to Skylight</button>
+      </div>
+      <button class="btn ghost grocery-btn" id="groceryBtn">Grocery list</button>
+      <div class="cols" id="cols"><span>Night</span><span>Dinner</span></div>
+      <div id="calendar"></div>
+      <div class="legend" id="legend"></div>
+      <button class="clear-link" id="clearMonth">Clear this week</button>
+    </div>
+  </section>
+
+  <!-- ================= PINTEREST ================= -->
+  <section id="tab-pinterest" class="page" hidden>
+    <div class="page-head"><h1>Pinterest</h1><p id="pinNote">Browse and search your boards without leaving the app.</p></div>
+    <label class="searchbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="pinSearch" placeholder="Search your boards, e.g. shrimp" aria-label="Search your boards" autocomplete="off"></label>
+    <div class="chips board-chips" id="boardChips"></div>
+    <div class="chips quick-chips" id="filterChips"></div>
+    <p class="muted" id="pinCount" style="margin:0 0 10px"></p>
+    <div class="masonry" id="pins"></div>
+  </section>
+
+  <!-- ================= FAVORITES ================= -->
+  <section id="tab-favs" class="page" hidden>
+    <div class="page-head"><h1>Favorites</h1><p id="favCount"></p></div>
+    <div class="masonry" id="favList"></div>
+  </section>
+
+  <!-- ================= REELS ================= -->
+  <section id="tab-reels" class="page" hidden>
+    <div class="page-head"><h1>Reel ideas</h1><p id="reelsIntro"></p></div>
+    <form class="paste" id="pasteForm">
+      <input id="reelName" placeholder="What's the meal? e.g. Hot honey salmon" aria-label="Meal name" required>
+      <input id="reelUrl" placeholder="Paste the reel link" aria-label="Reel link">
+      <select id="reelBy" aria-label="Shared by"></select>
+      <button class="btn solid" type="submit">Add idea</button>
+    </form>
+    <div class="pins" id="reels"></div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="tab-settings" class="page settings" hidden>
+    <button class="back" id="settingsBack">‹ Home</button>
+    <div class="page-head"><h1>Settings</h1><p>Changes save automatically as you go. <span class="saved" id="settingsSaved" role="status"></span></p></div>
+    <div id="settingsBody"></div>
+  </section>
+</div>
+
+<nav class="tabbar" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z"/></svg>Home</button>
+  <button role="tab" data-tab="plan" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 11h8M8 15h5"/></svg>Plan</button>
+  <button role="tab" data-tab="pinterest" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/></svg>Pinterest</button>
+  <button role="tab" data-tab="favs" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favorites</button>
+  <button role="tab" data-tab="reels" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9 L15 12 L10 15Z"/></svg>Reels<span class="count" id="reelCount"></span></button>
+
+</nav>
+
+<div class="tray" id="tray"><div class="in">
+  <div id="trayText"></div>
+  <button class="btn" id="clearPicks" style="background:transparent;color:#fff;border-color:#fff">Clear</button>
+  <button class="btn" id="addPicks" style="background:#fff;color:var(--ink);border-color:#fff">Add to empty days</button>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div class="toast" id="toast" role="status"></div>
 <script>
-const DATA = {
-  updated:"2026-12-11",
-  statuses:{blocked:"Blocked",confirm:"To confirm",todo:"To do",doing:"In progress",waiting:"Waiting on someone",idea:"Idea",done:"Done"},
-  areas:[
-    {id:"acct",name:"Accounts and connections",about:"The free accounts the app needs: Pinterest (to read your secret boards), GitHub (to put the app online) and Google (the Dinners calendar Skylight shows)."},
-    {id:"reels",name:"Harrison's share button",about:"Reels Harrison shares from his iPhone (Share → Send to Dinner Ideas) land in the reel ideas Google Sheet, which the app's Reels tab reads."},
-    {id:"live",name:"Go live (version 1)",about:"Turning the preview into the real app on both iPhones."},
-    {id:"proto",name:"Prototype and decisions",about:"What's been built in the preview and what's been decided."},
-    {id:"backlog",name:"Backlog",about:"PAUSED 12/11: no new features for now. Use the app for a few weeks, then revisit. Ideas still welcome here.",backlog:true}
+/* ================= Settings (everything editable in the Settings tab) ================= */
+const S={
+  family:"The Pierce family",
+  members:["Selina","Harrison"],   /* who shares reel ideas */
+  boardList:[{name:"yummy",use:"dinners"},{name:"bread recipes",use:"sides"},{name:"sugar n sweet",use:"desserts"}],
+  /* Themes: a theme night shows pins whose names contain any of its words, plus its quick choices */
+  themes:[
+    {id:"tacos",name:"Taco Tuesday",color:"#FE9179",words:"taco, burrito, fajita, enchilada, quesadilla, birria",quick:[]},
+    {id:"pizza",name:"Pizza night",color:"#B89D47",words:"pizza, flatbread, calzone",quick:[{name:"Ooni pizza night",note:"Homemade in the Ooni"},{name:"Pizza out",note:"Order in or go out"}]},
+    {id:"big",name:"Big Sunday meal",color:"#355E58",words:"roast, slow cooker, lasagna, chili, pulled pork, whole, braised, brisket",quick:[]}
   ],
-  items:[
-    /* Accounts */
-    {area:"acct",title:"Convert Pinterest to a free business account",owner:"Selina",status:"done",next:"Done. Boards stay secret.",date:"2026-12-11"},
-    {area:"acct",title:"Register the Pinterest developer app and ask for Trial access",owner:"Pinterest",status:"waiting",blockedBy:"Pinterest review (emails you, no set timeline)",next:"Submitted 12/11, own boards only. Watch your Gmail for the decision.",date:"2026-12-11"},
-    {area:"acct",title:"Write a one-page privacy policy for the Pinterest app request",owner:"Claude",status:"done",next:"privacy-policy.md.",date:"2026-12-11"},
-    {area:"acct",title:"Privacy policy page",owner:"Claude",status:"done",next:"privacy.html, hosted with the app on GitHub Pages (no Google Doc needed).",date:"2026-12-11"},
-    {area:"acct",title:"App icon",owner:"Claude",status:"done",next:"icon-1024.png for Pinterest; apple-touch-icon.png for the Home Screen.",date:"2026-12-11"},
-    {area:"acct",title:"Create a personal GitHub account",owner:"Selina",status:"done",next:"Done. Kept separate from the work account.",date:"2026-12-11"},
-    {area:"acct",title:"Rename the repo to dinner-plan and turn on GitHub Pages",owner:"Selina",status:"done",next:"Live: sfpierce19.github.io/dinner-plan/ and /privacy.html both load (checked 12/11).",date:"2026-12-11"},
-    {area:"acct",title:"Create the Dinners calendar in Gmail",owner:"Selina",status:"done",next:"Done.",date:"2026-12-11"},
-    {area:"acct",title:"Sync the Dinners calendar to Skylight",owner:"Selina",status:"done",next:"Synced.",date:"2026-12-11"},
-    /* Reels */
-    {area:"reels",title:"Make the Dinner reel ideas Google Form and Sheet",owner:"Selina",status:"done",next:"Built on the sfpierce19 account.",date:"2026-12-11"},
-    {area:"reels",title:"Build the Send to Dinner Ideas shortcut and test it",owner:"Selina",status:"done",next:"Works (tested 12/11). One tap: sends the link + Harrison, no \"What is it?\" question. Sends inside the link because this iOS version has no POST option.",date:"2026-12-11"},
-    {area:"reels",title:"Send the shortcut to Harrison",owner:"Selina",status:"done",next:"Shortcuts → press and hold → Share → Copy iCloud Link → text it to him.",date:"2026-12-11"},
-    {area:"reels",title:"Delete button on reels (with \"Delete this reel?\" → Yes, delete)",owner:"Claude",status:"done",next:"In index.html (12/11). Removes the row from the reel ideas Sheet, so it's gone on both phones. Goes live with the next GitHub upload.",date:"2026-12-11"},
-    {area:"reels",title:"App reads the reel ideas sheet",owner:"Claude",status:"done",next:"Reads it through your Google sign-in, so no publishing needed. Sample reels disappear once it connects.",date:"2026-12-11"},
-    {area:"reels",title:"Husband's name for reel labels",owner:"Selina",status:"done",next:"Harrison.",date:"2026-12-11"},
-    /* Go live */
-    {area:"live",title:"Put the app online with GitHub Pages",owner:"Claude",status:"done",next:"Live at sfpierce19.github.io/dinner-plan/.",date:"2026-12-11"},
-    {area:"live",title:"Save plans and settings to your Google account",owner:"Claude",status:"done",next:"Built 12/11: saves on the phone + a shared \"Dinner Plan data\" Google Sheet. Invite link in Settings for Harrison.",date:"2026-12-11"},
-    {area:"live",title:"Add meals straight to the Dinners calendar",owner:"Claude",status:"done",next:"Built 12/11: Send to Skylight writes the month (and meal prep) to Dinners; re-sending updates instead of duplicating.",date:"2026-12-11"},
-    {area:"live",title:"Upload the new index.html to GitHub, sign in, send a month to Skylight",owner:"Selina",status:"todo",next:"NEXT STEP (12/11). Replace index.html in sfpierce19/dinner-plan → Settings → Sign in with Google (sfpierce19 account).",date:"2026-12-11"},
-    {area:"live",title:"Share the sheet + Dinners calendar with Harrison and send the invite link",owner:"Selina",status:"blocked",blockedBy:"First sign-in",next:"He's already a test user in Google Auth Platform → Audience.",date:"2026-12-11"},
-    {area:"acct",title:"Set up Google sign-in for the app (free Google Cloud project)",owner:"Selina",status:"done",next:"Client ID received 12/11. Still add the redirect link (see next item).",date:"2026-12-11"},
-    {area:"acct",title:"Add the redirect link to the Google client",owner:"Selina",status:"done",next:"Done. Dinners calendar is on the sfpierce19 Google account; Harrison added as a test user.",date:"2026-12-11"},
-    {area:"live",title:"Show real pins and photos from yummy, bread recipes and sugar n sweet",owner:"Claude",status:"blocked",blockedBy:"Pinterest Trial access",next:"Photo spots are already built; placeholders show until then.",date:"2026-12-11"},
-    {area:"live",title:"Read reel ideas from the Google Sheet",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"live",title:"Add Dinner Plan to both Home Screens",owner:"Selina",status:"blocked",blockedBy:"First sign-in",next:"Safari → sfpierce19.github.io/dinner-plan → Share → Add to Home Screen.",date:"2026-12-11"},
-    /* Prototype + decisions */
-    {area:"proto",title:"Free web app instead of the App Store",owner:"Selina",status:"done",next:"App Store costs $99 a year. Web app on the Home Screen is free.",date:"2026-12-11"},
-    {area:"proto",title:"Family rules: Taco Tuesday, Pizza Friday, big Sunday meal with meal prep",owner:"Claude",status:"done",next:"Editable in Settings → Theme nights.",date:"2026-12-11"},
-    {area:"proto",title:"Pizza night choices: Ooni at home or pizza out",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Write in any dinner instead of a pin",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Sunday meal prep is breakfast and lunch prep (overnight oats, lunches)",owner:"Claude",status:"done",next:"Starting list and ideas editable in Settings.",date:"2026-12-11"},
-    {area:"proto",title:"All dinners on one board (yummy), sorted by keyword",owner:"Selina",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Coastal blue design chosen",owner:"Selina",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Pin photos on every meal",owner:"Claude",status:"done",next:"Placeholders until Pinterest is connected.",date:"2026-12-11"},
-    {area:"proto",title:"Add a veggie and Add a side (pins, quick picks or type your own)",owner:"Claude",status:"done",next:"Dessert only Fri to Sun.",date:"2026-12-11"},
-    {area:"proto",title:"Settings tab where everything is editable",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Reel ideas tab and share-button guide",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Enhancements: confirm before clearing a month, mood bubbles removed, Recipes tab renamed Pinterest",owner:"Claude",status:"done",date:"2026-12-11"},
-    {area:"proto",title:"Settings: move cards up/down, add Pinterest boards, add and edit your own theme nights",owner:"Claude",status:"done",next:"Themes match pins by words you choose and can have quick choices (like Pizza out).",date:"2026-12-11"},
-    {area:"proto",title:"Welcome screen: Ready to plan your meals?",owner:"Claude",status:"done",next:"Shows tonight's dinner and how much of this week is planned.",date:"2026-12-11"},
-    {area:"proto",title:"Set priority order in Settings lists (e.g. White rice above Garlic bread) + \"Saved\" indicator",owner:"Claude",status:"done",next:"No save button needed: changes save automatically.",date:"2026-12-11"},
-    {area:"proto",title:"Blue redesign based on the layout Selina shared",owner:"Claude",status:"done",next:"Home (tonight, next week, theme nights), Plan (date header, week strip, night cards; month view kept), bottom tab bar, splash that fades to Home.",date:"2026-12-11"},
-    {area:"proto",title:"Pinterest tab: scroll boards and search inside the app",owner:"Claude",status:"done",next:"Board chips + search + quick filters. Sample pins until Pinterest approves the app.",date:"2026-12-11"},
-    {area:"proto",title:"Round 10 tweaks: past days skipped, filters untap, Eating out, new palette, calmer calendar, one theme name, sheet ×, no zoom, smaller tabs, editable lists, smart grocery",owner:"Claude",status:"done",next:"Built and tested 12/11. Screens checked in preview.",date:"2026-12-11"},
-    {area:"live",title:"Add your usual restaurants (Settings → Eating out)",owner:"Selina",status:"todo",next:"Or add them right from any night under Eating out.",date:"2026-12-11"},
-    {area:"live",title:"Check the redesign on your phone before uploading",owner:"Selina",status:"todo",next:"Couldn't take final screenshots this round; logic tested. Open index.html, look over Home / Plan / Pinterest, then upload to GitHub.",date:"2026-12-11"},
-    {area:"acct",title:"Set up the recipe reader (for grocery lists)",owner:"Selina",status:"todo",next:"5 minutes in script.google.com: recipe-reader-setup.md. Paste the link in Settings → Google.",date:"2026-12-11"},
-    /* Backlog */
-    {area:"proto",title:"Grocery list from the week's dinners",owner:"Claude",status:"done",next:"Pulls ingredients from each pin's recipe page, lists each item once with amounts added, groups by aisle, pantry staples tucked away, shareable, shared with Harrison.",date:"2026-12-11"},
-    {area:"proto",title:"Favorites (♡ on pins and dinners + Favorites tab)",owner:"Claude",status:"done",next:"Fill empty days picks favorites about 3x as often. Settings moved to the gear on Home.",date:"2026-12-11"},
-    {area:"backlog",title:"\"Make again?\" thumbs after cooking",owner:"TBD",status:"idea",next:"Parked. Favorites cover most of it.",date:"2026-12-11"},
-    {area:"backlog",title:"Family vote on next week's dinners",owner:"TBD",status:"idea"},
-    {area:"backlog",title:"Weekly reminder to plan the next week",owner:"TBD",status:"idea"},
-    {area:"backlog",title:"Real App Store version",owner:"TBD",status:"idea",next:"Only if it's ever worth $99 a year. Not planned."},
-  ]
+  sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
+  restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
+  myDinners:[{name:"Leftovers",url:""}],   /* your own (non-pin) dinners: {name,url} */
+  groceryStats:{},  /* item → {skip:[list ids], buy:n}; learns what you usually don't need */
+  calendar:"Dinners",
+  reelsSheet:"1lPcwnCCNLg6bcC-2gXuYeIOlMVlYHmfWN_Y5Pv7EzWE",   /* "Dinner reel ideas" form responses */
+  nights:{ /* 0=Sun … 6=Sat. The night shows its theme's name, nothing else */
+    0:{theme:"big",note:"Make extra for lunches this week"},
+    2:{theme:"tacos",note:"Tacos, taco bowls or taco salad"},
+    5:{theme:"pizza",note:"Ooni at home or pizza out"}
+  },
+  prepDay:0,
+  prepStart:["Make overnight oats for the week","Make lunches for the week","Wash and cut fruit for snacks"],
+  prepIdeas:["Hard-boil a dozen eggs","Bake breakfast muffins","Make egg bites","Prep smoothie packs","Make chicken salad for sandwiches","Portion snacks for lunchboxes","Bake a batch of granola"],
+  veggies:["Steamed broccoli","Side salad","Roasted green beans","Corn on the cob","Cucumber tomato salad","Sautéed spinach"],
+  sides:["Garlic bread","White rice","Roasted potatoes","Mac and cheese","Dinner rolls"],
+  dessertDays:[5,6,0], /* Fri, Sat, Sun */
+  pantry:["Salt","Black pepper","Salt and pepper","Olive oil","Vegetable oil","Water","Sugar","Flour"],
+  recipeReader:"https://script.google.com/macros/s/AKfycbz76WaUAjZIJLGR1k1jcux_DfFxoxlNkySqX_xevgG-hDp-iBNsZeGI6umC3snVV2gzKA/exec"   /* link to the free Google "recipe reader" that pulls ingredients from recipe pages */
 };
-const ORDER=["blocked","confirm","todo","doing","waiting","idea","done"];
-const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let statusFilter='';
-const isMine=(i)=>/Selina/.test(i.owner)&&!['done','blocked','idea'].includes(i.status)&&!i.blockedBy;
-document.getElementById('updated').textContent='Last updated '+DATA.updated+'. To change anything, tell Claude ("update the Dinner Plan tracker: …").';
-[...new Set(DATA.items.map((i)=>i.owner))].sort().forEach((o)=>document.getElementById('owner').insertAdjacentHTML('beforeend','<option>'+esc(o)+'</option>'));
-DATA.areas.forEach((a)=>document.getElementById('area').insertAdjacentHTML('beforeend','<option value="'+a.id+'">'+esc(a.name)+'</option>'));
-function counts(){
-  const c={};DATA.items.forEach((i)=>{c[i.status]=(c[i.status]||0)+1});
-  let h='<button class="count mine'+(statusFilter==='mine'?' on':'')+'" data-s="mine"><b>'+DATA.items.filter(isMine).length+'</b>Needs Selina</button>';
-  ORDER.forEach((s)=>{if(c[s])h+='<button class="count'+(statusFilter===s?' on':'')+'" data-s="'+s+'"><b>'+c[s]+'</b>'+esc(DATA.statuses[s])+'</button>'});
-  const el=document.getElementById('counts');el.innerHTML=h;
-  el.querySelectorAll('.count').forEach((x)=>x.onclick=()=>{statusFilter=statusFilter===x.dataset.s?'':x.dataset.s;if(statusFilter==='done')document.getElementById('showDone').checked=true;render()});
+
+/* ================= Categories + keyword sorting ================= */
+/* Colors come from the palettes Selina picked (coastal, sandy, fresh) */
+const CAT={
+  pasta:{label:"Pasta",color:"#D1A894"}, shrimp:{label:"Shrimp",color:"#72B0AB"},
+  meat:{label:"Meat",color:"#57473A"}, chicken:{label:"Chicken",color:"#CFB97E"},
+  tacos:{label:"Tacos",color:"#FE9179"}, pizza:{label:"Pizza",color:"#B89D47"},
+  big:{label:"Big meal",color:"#355E58"}, other:{label:"Other",color:"#73A1B2"},
+  veggie:{label:"Veggie",color:"#6E8658"}, side:{label:"Side",color:"#A77B56"}, sweet:{label:"Sweet",color:"#FDC1B4"},
+  out:{label:"Eating out",color:"#4F7FA0"}
+};
+const DINNER_CATS=["pasta","shrimp","meat","chicken","tacos","pizza","big"];
+const KEYWORDS=[
+  ["shrimp",/shrimp|prawn|scampi/i],["pasta",/pasta|ziti|spaghetti|orzo|gnocchi|alfredo|lasagna|penne|noodle/i],
+  ["chicken",/chicken/i],["meat",/beef|pork|sausage|burger|steak|meatball|chili|brisket|lamb/i],
+  ["tacos",/taco|burrito|fajita|enchilada|quesadilla|birria/i],["pizza",/pizza|flatbread|calzone/i],
+  ["big",/\broast\b|slow cooker|lasagna|chili|pulled pork|whole|braised|brisket/i]
+];
+const VEG_RE=/broccoli|carrot|green bean|asparagus|brussels|salad|zucchini|spinach|corn|cauliflower|squash|kale|veggie/i;
+const SIDE_RE=/potato|rice|roll|bread|mac and cheese|fries|knots|focaccia|biscuit/i;
+function classify(name){
+  const c=KEYWORDS.filter(([,re])=>re.test(name)).map(([k])=>k);
+  if(c.length)return c;
+  if(VEG_RE.test(name))return["veggie"];
+  if(SIDE_RE.test(name))return["side"];
+  return["other"];
 }
-function render(){
-  counts();
-  const owner=document.getElementById('owner').value,area=document.getElementById('area').value;
-  const q=document.getElementById('q').value.toLowerCase(),showDone=document.getElementById('showDone').checked;
-  let h='';
-  DATA.areas.forEach((a)=>{
-    if(area&&a.id!==area)return;
-    const items=DATA.items.filter((i)=>i.area===a.id&&(!owner||i.owner===owner)&&(showDone||i.status!=='done')
-      &&(!statusFilter||(statusFilter==='mine'?isMine(i):i.status===statusFilter))
-      &&(!q||(i.title+' '+(i.next||'')+' '+(i.blockedBy||'')+' '+i.owner).toLowerCase().includes(q)))
-      .sort((x,y)=>ORDER.indexOf(x.status)-ORDER.indexOf(y.status));
-    if(!items.length)return;
-    h+='<div class="card'+(a.backlog?' backlog':'')+'"><h2>'+esc(a.name)+'</h2><div class="about">'+esc(a.about)+'</div>';
-    items.forEach((i)=>{
-      h+='<div class="row '+i.status+'"><div><span class="badge s-'+i.status+'">'+esc(DATA.statuses[i.status])+'</span>'+(i.date?'<div class="n">'+esc(i.date)+'</div>':'')+'</div>'+
-        '<div><div class="t">'+esc(i.title)+'</div>'+(i.next?'<div class="n">'+esc(i.next)+'</div>':'')+(i.blockedBy&&i.status!=='done'?'<div class="b">Waiting on: '+esc(i.blockedBy)+'</div>':'')+'</div>'+
-        '<div class="owner">'+esc(i.owner)+'</div></div>';
-    });
-    h+='</div>';
+const primaryCat=cats=>["big","tacos","pizza","shrimp","pasta","chicken","meat","veggie","side","sweet","other"].find(c=>cats.includes(c));
+
+/* ================= Pins (sample until Pinterest is connected) =================
+   Each pin carries `img`: the photo URL Pinterest returns. The preview can't load
+   web images, so it shows a stand-in plate in the pin's colour instead. */
+let uid=0;const ALL=[];
+function add(name,source,mins,extra={}){const cats=extra.cats||classify(name);const r={id:++uid,name,source,mins,cats,img:extra.img||"",board:extra.board||({pin:"yummy",sidepin:"bread recipes",sweetpin:"sugar n sweet"}[source]||""),url:extra.url||"https://www.pinterest.com/lilfishy632/",from:extra.from,platform:extra.platform,sample:!!extra.sample,added:extra.added||"",fromSheet:!!extra.fromSheet};ALL.push(r);return r}
+[["Creamy Tuscan shrimp pasta",30],["Baked ziti with sausage",45],["Lemon garlic orzo with chicken",25],["Chicken alfredo",30],
+ ["Spaghetti and turkey meatballs",40],["Pesto gnocchi with peas",20],["Garlic butter shrimp and rice",25],["Shrimp fried rice",20],
+ ["Cajun shrimp sheet pan",30],["Honey garlic shrimp bowls",25],["Beef and broccoli",30],["Sausage and peppers sheet pan",35],
+ ["Smash burgers",25],["Pork chops with apples",35],["Korean beef bowls",20],["Lemon herb chicken thighs",40],
+ ["Teriyaki chicken",30],["Chicken Caesar wraps",20],["Birria tacos",180],["Fish tacos with slaw",30],
+ ["Chicken taco bowls",30],["Taco salad",20],["Shrimp tacos",25],["Ground beef street tacos",25],
+ ["Ooni margherita pizza",40],["BBQ chicken pizza",35],["Buffalo chicken flatbread",25],
+ ["Slow cooker pot roast",300],["Whole roast chicken and veggies",120],["Big batch chili",120],["Classic lasagna",120],["Pulled pork sliders",360],
+ /* veggies pinned to the same board get picked up by keyword */
+ ["Garlic parmesan roasted broccoli",25],["Honey glazed carrots",25],["Crispy brussels sprouts",30],["Elote corn salad",15]
+].forEach(([n,m])=>add(n,"pin",m));
+["Garlic knots","Rosemary focaccia","Honey wheat rolls","Crispy smashed potatoes"].forEach(n=>add(n,"sidepin",45,{cats:["side"]}));
+["Brown butter cookies","Banana bread","Lemon bars","Fudgy brownies"].forEach(n=>add(n,"sweetpin",45,{cats:["sweet"]}));
+add("Hot honey salmon bowls","reel",25,{sample:true,added:new Date(Date.now()-1*864e5).toISOString(),from:"Harrison",platform:"Instagram",url:"https://www.instagram.com/reel/"});
+add("Smash burger tacos","reel",25,{sample:true,added:new Date(Date.now()-3*864e5).toISOString(),from:"Harrison",platform:"TikTok",url:"https://www.tiktok.com/"});
+add("Marry me chicken","reel",35,{sample:true,added:new Date(Date.now()-6*864e5).toISOString(),from:"Selina",platform:"Instagram",url:"https://www.instagram.com/reel/"});
+add("Crispy gnocchi sheet pan","reel",30,{sample:true,added:new Date(Date.now()-20*864e5).toISOString(),from:"Harrison",platform:"Facebook",url:"https://www.facebook.com/reel/"});
+const byId=i=>ALL.find(r=>r.id===i);
+const isDinner=r=>(r.source==="pin"||r.source==="reel")&&r.cats.some(c=>DINNER_CATS.includes(c)||c==="other");
+const vegPins=()=>ALL.filter(r=>r.source==="pin"&&r.cats.includes("veggie"));
+const sidePins=()=>ALL.filter(r=>r.source==="sidepin"||(r.source==="pin"&&r.cats.includes("side")));
+const sweetPins=()=>ALL.filter(r=>r.source==="sweetpin");
+
+/* ================= Plan state ================= */
+const state={view:"week",cursor:new Date(),sel:new Date(),favs:{},grocery:{},ingr:{},plan:{},myReels:[],moods:new Set(["pasta","shrimp","meat","chicken"]),picks:new Set(),filter:"all",dismissed:new Set()};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseKey=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtLong=d=>d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+const DAYNAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mins=m=>m>=60?`about ${Math.round(m/60)} hr`:`${m} min`;
+function el(html){const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstChild}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
+const PALETTE=[["#72B0AB","Sapphire"],["#BCDDDC","Arctic"],["#FDC1B4","Bubblegum"],["#FE9179","Ballet slipper"],["#CFB97E","Sage"],["#B89D47","Pistachio"],["#355E58","Spruce"],["#053229","Peacock"],
+  ["#254F66","Deep sea"],["#4F7FA0","Ocean"],["#DCCACB","Blush sand"],["#D1A894","Sand"],["#A77B56","Driftwood"],
+  ["#290907","Espresso"],["#57473A","Walnut"],["#6E8658","Fern"],["#73A1B2","Harbor"],["#D0D5CE","Mist"]];
+const THEME_COLORS=PALETTE.map(p=>p[0]);
+const OLD_COLORS=["#E3A72F","#E0533F","#6A5ACD","#2A9D8F","#C9668F","#4C9A5B","#B08B5B","#3D7DCA","#D9822B"];
+/* dark text on light colors, white text on dark ones */
+const inkOn=hex=>{const n=parseInt(String(hex).slice(1),16);if(isNaN(n))return"#fff";const r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>165?"#1E2D2A":"#fff"};
+const themeById=id=>S.themes.find(t=>t.id===id);
+const wordsRe=t=>{const w=(t.words||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));return w.length?new RegExp(w.join("|"),"i"):null};
+const themeMatch=(t,r)=>{const re=wordsRe(t);return !!re&&re.test(r.name)};
+const usedThemes=()=>Object.values(S.nights).map(n=>themeById(n.theme)).filter(Boolean);
+function ruleFor(d){
+  const n=S.nights[d.getDay()];if(!n)return null;const t=themeById(n.theme);if(!t)return null;
+  return{cat:t.id,label:t.name,note:n.note||"",short:t.name,color:t.color,quick:t.quick||[],theme:t,match:r=>themeMatch(t,r)};   /* one name only: the theme's */
+}
+const colorFor=id=>(CAT[id]&&CAT[id].color)||(themeById(id)||{}).color||CAT.other.color;
+
+function photo(m,cls=""){ /* m has .img and .color */
+  return m.img?`<div class="photo ${cls}" style="--c:${m.color}"><img src="${esc(m.img)}" alt="" loading="lazy" onerror="this.remove();this.parentNode&&this.parentNode.classList.add('stand')"></div>`
+              :`<div class="photo stand ${cls}" style="--c:${m.color}"></div>`;
+}
+const colorOfRecipe=r=>CAT[primaryCat(r.cats)].color;
+
+/* A night holds a pin/reel id or a written-in meal; extras hold {name,id?} */
+function mealOf(p){
+  if(!p)return null;
+  if(p.recipe){const r=byId(p.recipe)||p.snap;if(!r)return null;return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
+  if(p.custom){const c=p.custom;return{name:c.name,url:c.url||"",img:"",color:colorFor(c.cat||"other"),src:c.note||"Written in"}}
+  return null;
+}
+function monthDays(){const y=state.cursor.getFullYear(),m=state.cursor.getMonth();return Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>new Date(y,m,i+1))}
+function weekDays(){const s=new Date(state.cursor);s.setDate(s.getDate()-s.getDay());return Array.from({length:7},(_,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);return d})}
+function used(date,id,w=13){for(let i=-w;i<=w;i++){if(!i)continue;const d=new Date(date);d.setDate(d.getDate()+i);const p=state.plan[key(d)];if(p&&p.recipe===id)return true}return false}
+function candidatesFor(date,all=false){
+  const rule=ruleFor(date),list=ALL.filter(r=>isDinner(r)&&!state.dismissed.has(reelKey(r)));
+  if(all)return list;
+  if(rule)return list.filter(r=>rule.match(r));
+  const themed=usedThemes();
+  return list.filter(r=>!themed.some(t=>themeMatch(t,r)));
+}
+function extrasText(p){return[p.veggie&&p.veggie.name,p.side&&p.side.name,p.dessert&&p.dessert.name].filter(Boolean).join(", ")}
+function ensurePrep(date){const p=state.plan[key(date)];if(p&&date.getDay()===S.prepDay&&!p.prep)p.prep=S.prepStart.map(t=>({text:t,done:false}))}
+function setPlan(date,val){
+  const k=key(date);
+  /* keep a copy of the pin so the plan still reads right if the pin list changes */
+  if(val.recipe){const r=byId(val.recipe);if(r)val={...val,snap:{name:r.name,url:r.url,img:r.img,cats:r.cats,source:r.source,platform:r.platform}}}
+  else val={...val,snap:null};
+  state.plan[k]={...(state.plan[k]||{}),recipe:null,custom:null,...val};ensurePrep(date);
+}
+function autoPick(date){
+  const rule=ruleFor(date);
+  if(rule&&rule.quick.length)return{custom:{...rule.quick[0],cat:rule.cat}};
+  const pool=candidatesFor(date);if(!pool.length)return null;
+  const fresh=pool.filter(r=>!used(date,r.id)&&r.source!=="reel");const from=fresh.length?fresh:pool;
+  const weighted=from.flatMap(r=>isFav(r.name)?[r,r]:[r]);   /* favorites come up about twice as often (keeps variety) */
+  return{recipe:weighted[Math.floor(Math.random()*weighted.length)].id};
+}
+
+/* ================= Plan views ================= */
+const sameDay=(a,b)=>key(a)===key(b);
+const reducedMotion=()=>!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+const weekStartOf=d=>{const s=new Date(d.getFullYear(),d.getMonth(),d.getDate());s.setDate(s.getDate()-s.getDay());return s};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmtRange=(a,b)=>a.getMonth()===b.getMonth()?`${a.toLocaleDateString("en-US",{month:"short"})} ${a.getDate()} – ${b.getDate()}`:`${a.toLocaleDateString("en-US",{month:"short",day:"numeric"})} – ${b.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`;
+const famShort=()=>S.family.replace(/^The /,"");
+function renderLegend(){$("#legend").innerHTML=""}
+/* Month view: shrink each dinner name until the whole thing fits inside its day box */
+function fitMonthText(){
+  document.querySelectorAll("#calendar .day .meal-n").forEach(n=>{
+    n.style.fontSize="";n.classList.remove("squeeze");
+    const box=n.closest(".day");if(!box||!n.clientWidth)return;
+    let fs=parseFloat(getComputedStyle(n).fontSize)||12;
+    const tooBig=()=>n.scrollWidth>n.clientWidth+1||n.offsetHeight>box.clientHeight-n.offsetTop-4;
+    while(tooBig()&&fs>9){fs-=.5;n.style.fontSize=fs+"px"}
+    if(tooBig())n.classList.add("squeeze");   /* still too long: allow breaking inside long words */
   });
-  document.getElementById('list').innerHTML=h||'<div class="card empty">Nothing matches.</div>';
 }
-['owner','area','q','showDone'].forEach((id)=>document.getElementById(id).addEventListener('input',render));
-render();
+let fitTimer;window.addEventListener("resize",()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fitMonthText,120)});   /* calendar no longer color-codes meals, so no key needed */
+function mealCard(d){
+  const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d),hot=sameDay(d,state.sel);
+  if(!m)return el(`<button class="meal empty ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: pick dinner"><h3><span class="plus">+</span> Pick dinner</h3><div class="ch">${rule?esc(rule.label):"Tap to choose"}</div></button>`);
+  const rows=[];
+  if(p.veggie)rows.push("Veggie: "+p.veggie.name);
+  if(p.side)rows.push("Side: "+p.side.name);
+  if(p.dessert)rows.push("Dessert: "+p.dessert.name);
+  if(p.prep&&p.prep.length&&d.getDay()===S.prepDay)rows.push(`Meal prep: ${p.prep.length} task${p.prep.length>1?"s":""}`);
+  /* filled nights: white card, check mark and the pin photo (no color fill) */
+  return el(`<button class="meal filled ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: ${esc(m.name)}">${m.img?photo(m):""}
+    <h3>${esc(m.name)}</h3><div class="ch">${esc(rule?rule.label:m.src)}</div>
+    ${rows.map(t=>`<div class="rw">${esc(t)}</div>`).join("")}</button>`);
+}
+function renderPlan(){
+  const sel=state.sel,today=new Date();
+  $("#pDay").textContent=sel.getDate();
+  $("#pDd").innerHTML=`${sel.toLocaleDateString("en-US",{weekday:"short"})}<br>${sel.toLocaleDateString("en-US",{month:"short",year:"numeric"})}`;
+  $("#todayBtn").hidden=sameDay(sel,today)&&(state.view==="month"?state.cursor.getMonth()===today.getMonth():sameDay(weekStartOf(state.cursor),weekStartOf(today)));
+  document.querySelectorAll("#viewSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===state.view));
+  const cal=$("#calendar");cal.innerHTML="";
+  const week=state.view==="week";
+  $("#strip").hidden=!week;$("#cols").hidden=!week;
+  $("#clearMonth").textContent=week?"Clear this week":"Clear this month";
+  if(week){
+    const days=weekDays();
+    $("#rangeLabel").textContent=fmtRange(days[0],days[6]);
+    $("#strip").innerHTML="";
+    days.forEach(d=>{const b=el(`<button aria-pressed="${sameDay(d,sel)}" aria-label="${fmtLong(d)}">${"SMTWTFS"[d.getDay()]}<b>${d.getDate()}</b><i class="${state.plan[key(d)]?"on":""}"></i></button>`);
+      b.onclick=()=>{state.sel=d;renderPlan();const c=cal.querySelector(`[data-k="${key(d)}"]`);c&&c.scrollIntoView({block:"nearest",behavior:reducedMotion()?"auto":"smooth"})};
+      $("#strip").append(b)});
+    const tl=el(`<div class="tl"></div>`);
+    days.forEach(d=>{
+      tl.append(el(`<div class="when ${state.plan[key(d)]?"filled":""}${d<startOfToday()?" past":""}">${sameDay(d,today)?"Tonight":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></div>`));
+      const c=mealCard(d);if(d<startOfToday())c.classList.add("past");c.onclick=()=>{state.sel=d;openDay(d)};tl.append(c)});
+    cal.append(tl);
+  }else{
+    $("#rangeLabel").textContent=state.cursor.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    const g=el(`<div class="grid"></div>`);cal.append(g);
+    ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>g.append(el(`<div class="dow">${d}</div>`)));
+    const days=monthDays();for(let i=0;i<days[0].getDay();i++)g.append(el(`<div class="day out"></div>`));
+    days.forEach(d=>{
+      const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d);
+      const b=el(`<button class="day"></button>`);
+      const tag=rule?`<span class="theme">${esc(rule.short)}</span>`:"";
+      /* filled = white card with a check; empty = dashed outline with a faint + (no color coding) */
+      if(m){b.classList.add("filled");
+        const ex=extrasText(p);
+        b.innerHTML=`<div class="in"><span class="top"><span class="num">${d.getDate()}</span></span>${tag}<span class="meal-n">${esc(m.name)}</span>${ex?`<span class="extra">+ ${esc(ex)}</span>`:""}</div>`;
+        b.setAttribute("aria-label",`${fmtLong(d)}: ${m.name}`);
+      }else{b.classList.add("empty");b.innerHTML=`<div class="in"><span class="top"><span class="num">${d.getDate()}</span></span>${tag}</div>`;b.setAttribute("aria-label",`${fmtLong(d)}: no dinner yet`)}
+      if(d<startOfToday())b.classList.add("past");
+      if(sameDay(d,today))b.classList.add("is-today");
+      b.onclick=()=>{state.sel=d;openDay(d)};g.append(b);
+    });
+  }
+  renderLegend();
+  if(state.view==="month")requestAnimationFrame(fitMonthText);
+}
+function visibleDays(){return state.view==="week"?weekDays():monthDays()}
+/* Skylight gets whole months, so a week that crosses months sends both */
+function skylightDays(){
+  if(state.view==="month")return monthDays();
+  const w=weekDays(),months=[...new Set([w[0],w[6]].map(d=>d.getFullYear()+"-"+d.getMonth()))];
+  return months.flatMap(s=>{const[y,m]=s.split("-").map(Number);return Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>new Date(y,m,i+1))});
+}
+
+/* ================= Home ================= */
+const THEME_ICONS={
+  tacos:`<path d="M3 18 a10 10 0 0 1 20 0 z"/><path d="M7 15 q2 -3 4 0 q2 -3 4 0 q2 -3 4 0"/>`,
+  pizza:`<path d="M4 6 q9 -4 18 0 l-9 17 z"/><circle cx="11" cy="9" r="1.2"/><circle cx="15" cy="13" r="1.2"/>`,
+  big:`<path d="M4 11 h18 v6 a5 5 0 0 1 -5 5 h-8 a5 5 0 0 1 -5 -5 z"/><path d="M2 11 h22 M10 7 q1 -2 0 -4 M15 7 q1 -2 0 -4"/>`,
+  other:`<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 1-3 4-3 7h3v11"/>`
+};
+function renderHome(){
+  const now=new Date(),h=now.getHours();
+  $("#greet").textContent=`${h<12?"Good morning":h<17?"Good afternoon":"Good evening"}, ${famShort()}`;
+  $("#tonightDate").textContent=now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  const p=state.plan[key(now)],m=mealOf(p),rule=ruleFor(now);
+  const t=el(m?`<button class="big-card">${photo(m)}<div><small>${esc(rule?rule.label:m.src)}</small><b>${esc(m.name)}</b>${p&&extrasText(p)?`<div class="x">with ${esc(extrasText(p))}</div>`:""}</div></button>`
+             :`<button class="big-card empty"><div><b>Nothing planned for tonight</b><div class="x" style="color:var(--muted)">Tap to pick dinner</div></div></button>`);
+  t.onclick=()=>{state.sel=now;openDay(now)};$("#tonight").replaceChildren(t);
+  const start=addDays(weekStartOf(now),7),days=Array.from({length:7},(_,i)=>addDays(start,i));
+  const n=days.filter(d=>state.plan[key(d)]).length;
+  $("#nextRange").textContent=`${fmtRange(days[0],days[6])} · ${n===7?"all planned":`${n} of 7 planned`}`;
+  const wc=$("#nextWeek");wc.innerHTML=`<div class="dots">${days.map(d=>`<span>${"SMTWTFS"[d.getDay()]}<i class="${state.plan[key(d)]?"on":""}"></i></span>`).join("")}</div>`;
+  const b=el(`<button class="btn solid">${n===7?"See next week":n?"Finish next week":"Plan next week"}</button>`);
+  b.onclick=()=>{state.view="week";state.cursor=start;state.sel=start;switchTab("plan")};wc.append(b);
+  const cards=$("#themeCards");cards.innerHTML="";
+  Object.keys(S.nights).map(Number).sort((a,b)=>a-b).forEach(dow=>{
+    const r=ruleFor(addDays(weekStartOf(now),dow));if(!r)return;
+    const ic=THEME_ICONS[r.cat]||THEME_ICONS.other;
+    const c=el(`<button class="cat" style="--c:${r.color};--b:color-mix(in srgb,${r.color} 78%,${inkOn(r.color)==="#fff"?"#000":"#fff"});--ink:${inkOn(r.color)}"><svg viewBox="0 0 26 26">${ic}</svg><b>${esc(r.label)}<small>Every ${DAYNAMES[dow]}</small></b></button>`);
+    c.onclick=()=>{state.view="week";state.cursor=now;state.sel=addDays(weekStartOf(now),dow);switchTab("plan")};cards.append(c)});
+  const add=el(`<button class="cat add"><b>+ Add a<br>theme night</b></button>`);add.onclick=()=>switchTab("settings");cards.append(add);
+  const reels=recentReels().length,hr=$("#homeReels");   /* counts reels shared in the last 2 weeks */
+  hr.hidden=!reels;hr.textContent=`${reels} new reel idea${reels===1?"":"s"} shared`;
+}
+$("#homeReels").onclick=()=>switchTab("reels");
+$("#heroSearch").onclick=()=>{switchTab("pinterest");setTimeout(()=>$("#pinSearch").focus(),50)};
+
+/* ================= Pinterest browser + Reels ================= */
+state.board="all";state.q="";
+function boardPins(){return ALL.filter(r=>r.source!=="reel")}
+function renderBoards(){
+  const box=$("#boardChips");box.innerHTML="";
+  const names=S.boardList.map(b=>b.name);
+  if(state.board!=="all"&&!names.includes(state.board))state.board="all";
+  [["all","All boards"],...names.map(n=>[n,n])].forEach(([v,l])=>{
+    const count=v==="all"?boardPins().length:boardPins().filter(r=>r.board===v).length;
+    const b=el(`<button class="chip" aria-pressed="${state.board===v}">${esc(l)} <span style="opacity:.6;font-weight:500">${count}</span></button>`);
+    b.onclick=()=>{state.board=(state.board===v)?"all":v;renderBoards();renderPins()};box.append(b)});   /* tap again to unselect */
+}
+function renderFilters(){
+  const box=$("#filterChips");box.innerHTML="";
+  [["all","Everything"],["shrimp","Shrimp"],["pasta","Pasta"],["chicken","Chicken"],["meat","Meat"],["veggie","Veggies"],["side","Sides"]].forEach(([c,l])=>{
+    const b=el(`<button class="chip" aria-pressed="${state.filter===c}">${l}</button>`);b.onclick=()=>{state.filter=(state.filter===c)?"all":c;renderFilters();renderPins()};box.append(b)});   /* tap again to unselect */
+}
+function card(r,{reel=false}={}){
+  const canPlan=isDinner(r);
+  const h=reel?200:[150,190,130,170][r.id%4];
+  const b=el(`<div class="pin ${reel?"reel":""}" role="button" tabindex="0" aria-pressed="${state.picks.has(r.id)}" aria-label="${esc(r.name)}${canPlan?", tap to pick":""}">
+    <div style="position:relative;--h:${h}px">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="tick">✓</span>${reel?'<span class="play"></span>':""}${isDinner(r)?heart(r.name):""}
+      ${r.url?`<a class="open" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(r.name)} in ${reel?r.platform:"Pinterest"}">↗</a>`:""}</div>
+    <div class="body"><h3>${esc(r.name)}</h3>${reel?`<span class="tag">${esc(r.platform)}${r.from?`, from ${esc(r.from)}`:""}${r.added?` · ${new Date(r.added).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${isRecentReel(r)?" · new":""}</span>`:`<p>${esc(r.board||"")}${r.mins?` · ${mins(r.mins)}`:""}</p>`}</div></div>`);
+  b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
+  wireHeart(b,r);
+  const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
+    state.picks.has(r.id)?state.picks.delete(r.id):state.picks.add(r.id);b.setAttribute("aria-pressed",state.picks.has(r.id));renderTray()};
+  /* Reels tab: tapping the card opens the reel (Instagram, TikTok…); picking it uses the button underneath */
+  const act=reel&&r.url?()=>{const a=b.querySelector(".open");a?a.click():window.open(r.url,"_blank")}:pick;
+  if(reel&&r.url)b.setAttribute("aria-label",`${r.name}, tap to watch`);
+  b.onclick=act;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}};
+  b._pick=pick;
+  return b;
+}
+function renderPins(){
+  const q=state.q.trim().toLowerCase();
+  let list=boardPins();
+  if(state.board!=="all")list=list.filter(r=>r.board===state.board);
+  if(state.filter!=="all")list=list.filter(r=>r.cats.includes(state.filter));
+  if(q)list=list.filter(r=>r.name.toLowerCase().includes(q));
+  const box=$("#pins");box.innerHTML="";
+  $("#pinCount").textContent=`${list.length} pin${list.length===1?"":"s"}${state.board==="all"?" across your boards":` on ${state.board}`}${q?` matching "${state.q.trim()}"`:""}`;
+  if(!list.length){box.append(el(`<p class="empty-note">No pins match${q?` "${esc(state.q.trim())}"`:""} here. Try All boards or another word.</p>`));return}
+  list.forEach(r=>box.append(card(r)));
+}
+$("#pinSearch").addEventListener("input",e=>{state.q=e.target.value;renderPins()});
+function renderReels(){
+  const sel=$("#reelBy"),keep=sel.value;sel.innerHTML=S.members.map(m=>`<option>${esc(m)}</option>`).join("");if(S.members.includes(keep))sel.value=keep;
+  $("#reelsIntro").textContent=`Reels ${namesList(S.members)} share from your phones land here, newest first. Tap one to watch it. Tap Pick to plan it for a night.`;
+  const box=$("#reels");box.innerHTML="";
+  const list=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r)));
+  $("#reelCount").textContent=recentReels().length||"";
+  list.sort((a,b)=>(a.added||"").localeCompare(b.added||""));
+  if(!list.length){box.innerHTML=`<p class="muted">No new reels. When he shares one, it shows up here.</p>`;return}
+  list.slice().reverse().forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);const c=card(r,{reel:true});w.append(c);
+    const row=el(`<div style="display:flex;gap:6px"></div>`);
+    const pk=el(`<button class="btn small" style="flex:1" aria-pressed="${state.picks.has(r.id)}">${state.picks.has(r.id)?"✓ Picked":"Pick"}</button>`);
+    pk.onclick=()=>{c._pick();const on=state.picks.has(r.id);pk.setAttribute("aria-pressed",on);pk.textContent=on?"✓ Picked":"Pick"};
+    const d=el(`<button class="btn ghost small" style="flex:1">Delete</button>`);d.onclick=()=>deleteReel(r);
+    row.append(pk,d);w.append(row);box.append(w)});
+}
+$("#pasteForm").onsubmit=e=>{e.preventDefault();const n=$("#reelName").value.trim(),u=$("#reelUrl").value.trim();
+  const plat=/tiktok/i.test(u)?"TikTok":/facebook|fb\./i.test(u)?"Facebook":/instagram/i.test(u)?"Instagram":"Link";
+  const by=$("#reelBy").value,at=new Date().toISOString();
+  add(n,"reel",30,{from:by,platform:plat,url:u,added:at});state.myReels.push({name:n,url:u,platform:plat,from:by,added:at});e.target.reset();renderReels();renderHome();toast("Added to reel ideas")};
+function renderTray(){const n=state.picks.size;$("#tray").classList.toggle("show",n>0);
+  const days=visibleDays();$("#trayText").textContent=`${n} dinner${n===1?"":"s"} picked for ${state.view==="week"?"the week of "+fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})}`}
+$("#clearPicks").onclick=()=>{state.picks.clear();renderPins();renderReels();renderFavs();renderTray()};
+$("#addPicks").onclick=()=>{
+  const picks=[...state.picks].map(p=>{
+    if(typeof p==="string"&&p.startsWith("fav:")){const f=state.favs[p.slice(4)];return f?{pk:p,name:f.name,cats:f.cats||["other"],val:{custom:{name:f.name,url:f.url,cat:(f.cats||["other"])[0],note:"Favorite"}}}:null}
+    const r=byId(p);return r?{pk:p,name:r.name,cats:r.cats,val:{recipe:r.id}}:null}).filter(Boolean);
+  let placed=0;
+  openDays().forEach(d=>{if(state.plan[key(d)])return;const rule=ruleFor(d);
+    const i=picks.findIndex(r=>rule?rule.match(r):!usedThemes().some(t=>themeMatch(t,r)));
+    if(i>-1){setPlan(d,picks[i].val);picks.splice(i,1);placed++}});
+  state.picks=new Set(picks.map(r=>r.pk));renderPins();renderReels();renderFavs();renderTray();
+  toast(picks.length?`Added ${placed}. ${picks.length} didn't fit an open night`:`Added ${placed} dinner${placed===1?"":"s"}`);if(!picks.length)switchTab("plan");
+};
+
+/* ================= Day sheet ================= */
+let showAll=false,current=null;
+function openDay(d){showAll=false;current=d;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
+function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh()}
+/* Every sheet gets an × in the top right and a "more below" fade while there's more to scroll */
+function finishSheet(s){
+  const top=el(`<div class="sheet-top"><button class="sheet-x" type="button" aria-label="Close">×</button></div>`);
+  top.querySelector("button").onclick=closeSheet;s.prepend(top);
+  s.append(el(`<div class="sheet-more" aria-hidden="true"><span>Scroll for more</span></div>`));
+  updateMore();requestAnimationFrame(updateMore);setTimeout(updateMore,260);
+}
+function updateMore(){const s=$("#sheet");s.classList.toggle("at-end",s.scrollTop+s.clientHeight>=s.scrollHeight-40)}
+$("#sheet").addEventListener("scroll",updateMore,{passive:true});
+
+/* Picker for veggie / side / dessert: quick list + pins (with photos) + write in */
+function extraPicker(p,field,title,quick,pins,cat){
+  const wrap=el(`<div></div>`);wrap.append(el(`<h3>${title}</h3>`));
+  const row=el(`<div class="chips"></div>`);
+  const cur=p[field];
+  const pinRow=[];pins.forEach(r=>{const sel=cur&&cur.id===r.id;
+    const b=el(`<button class="chip" aria-pressed="${sel}">${photo({img:r.img,color:CAT[cat].color},"mini")}${esc(r.name)}</button>`);
+    b.querySelector(".photo").classList.add("mini");b.querySelector(".photo").style.cssText+=";width:22px;height:22px;border-radius:50%;margin-left:-6px";
+    b.onclick=()=>{p[field]=sel?null:{name:r.name,id:r.id};drawSheet()};pinRow.push(b)});
+  quick.forEach(n=>{const sel=cur&&!cur.id&&cur.name===n;
+    const b=el(`<button class="chip" aria-pressed="${sel}">${esc(n)}</button>`);b.onclick=()=>{p[field]=sel?null:{name:n};drawSheet()};row.append(b)});
+  pinRow.forEach(b=>row.append(b));
+  if(cur&&!cur.id&&!quick.includes(cur.name)){const b=el(`<button class="chip" aria-pressed="true">${esc(cur.name)}</button>`);b.onclick=()=>{p[field]=null;drawSheet()};row.append(b)}
+  wrap.append(row);
+  const a=el(`<div class="addrow" style="margin-top:-4px"><input placeholder="Or type your own" aria-label="${title}: type your own"><button class="btn small">Use this</button></div>`);
+  const inp=a.querySelector("input"),go=()=>{if(inp.value.trim()){p[field]={name:inp.value.trim()};drawSheet()}};
+  a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};wrap.append(a);
+  return wrap;
+}
+function drawSheet(){
+  const date=current,s=$("#sheet"),k=key(date),p=state.plan[k],m=mealOf(p),rule=ruleFor(date);
+  s.innerHTML="";
+  s.append(el(m?photo(m,"hero"):`<div class="hero none"></div>`));
+  s.append(el(`<div><h2 id="sheetTitle">${fmtLong(date)}</h2><p class="sub">${rule?esc(rule.label)+(rule.note?`. ${esc(rule.note.replace(/\.$/,""))}.`:""):"Any dinner you like."}</p></div>`));
+  if(m){const cur=el(`<div class="current">${heart(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${m.url?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`);
+    const snap=p.recipe?(byId(p.recipe)||p.snap):{name:m.name,url:m.url,cats:[(p.custom&&p.custom.cat)||"other"],source:"custom"};
+    wireHeart(cur,{...snap,name:m.name});s.append(cur)}
+
+  if(rule&&rule.quick.length){
+    s.append(el(`<h3>${esc(rule.label)}</h3>`));const q=el(`<div class="quick"></div>`);
+    rule.quick.forEach(o=>{const b=el(`<button aria-pressed="${!!(p&&p.custom&&p.custom.name===o.name)}">${esc(o.name)}<small>${esc(o.note||"")}</small></button>`);b.onclick=()=>{setPlan(date,{custom:{...o,cat:rule.cat}});drawSheet()};q.append(b)});
+    s.append(q);
+  }
+  s.append(el(`<h3>${rule&&rule.quick.length?"Or one from Pinterest":p?"Swap for something else":"Choose dinner"}</h3>`));
+  const opts=el(`<div class="opts"></div>`);
+  candidatesFor(date,showAll).forEach(r=>{
+    const sel=p&&p.recipe===r.id;
+    const b=el(`<button class="opt" aria-pressed="${sel}">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="t">${esc(r.name)}<small>${r.source==="reel"?`${r.platform} reel`:mins(r.mins)}</small></span></button>`);
+    b.onclick=()=>{setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
+  s.append(opts);
+  if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Back to ${esc(rule.short)} picks`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
+
+  /* Eating out: your usual restaurants as one-tap choices; add new spots right here */
+  s.append(el(`<h3>Eating out</h3>`));
+  const outRow=el(`<div class="chips"></div>`);
+  const isOut=p&&p.custom&&p.custom.cat==="out";
+  S.restaurants.forEach(n=>{const on=!!(isOut&&p.custom.name===n);
+    const b=el(`<button class="chip" aria-pressed="${on}">${esc(n)}</button>`);
+    b.onclick=()=>{if(on)delete state.plan[k];else setPlan(date,{custom:{name:n,cat:"out",note:"Eating out"}});drawSheet()};outRow.append(b)});
+  if(S.restaurants.length)s.append(outRow);
+  const ao=el(`<div class="addrow" style="margin-top:${S.restaurants.length?"-4px":"0"}"><input placeholder="${S.restaurants.length?"Somewhere new? Add it":"Add a restaurant you go to"}" aria-label="Add a restaurant"><button class="btn small">Add</button></div>`);
+  const aoIn=ao.querySelector("input"),aoGo=()=>{const v=aoIn.value.trim();if(!v)return;if(!S.restaurants.some(x=>x.toLowerCase()===v.toLowerCase()))S.restaurants.push(v);
+    setPlan(date,{custom:{name:v,cat:"out",note:"Eating out"}});drawSheet();scheduleSave()};
+  ao.querySelector("button").onclick=aoGo;aoIn.onkeydown=e=>{if(e.key==="Enter")aoGo()};s.append(ao);
+
+  /* Your own dinners: same as Eating out. Past write-ins stay as one-tap choices; type a new one (link optional) and tap Add */
+  s.append(el(`<h3>Your own dinners</h3>`));
+  const isMine=p&&p.custom&&p.custom.cat!=="out"&&p.custom.note==="Written in";
+  if(S.myDinners.length){const row=el(`<div class="chips"></div>`);
+    S.myDinners.forEach(o=>{const on=!!(isMine&&p.custom.name===o.name);
+      const b=el(`<button class="chip" aria-pressed="${on}">${esc(o.name)}${o.url?` <span aria-hidden="true" style="opacity:.55">↗</span>`:""}</button>`);
+      b.onclick=()=>{if(on)delete state.plan[k];else setPlan(date,{custom:{name:o.name,url:o.url||"",cat:rule?rule.cat:"other",note:"Written in"}});drawSheet()};row.append(b)});
+    s.append(row)}
+  const wa=el(`<div class="addrow mine" style="margin-top:${S.myDinners.length?"-4px":"0"}"><input class="w-name" placeholder="${S.myDinners.length?"Something else? Add it":"Add a dinner, e.g. Grandma's chili"}" aria-label="Your own dinner"><button class="btn small">Add</button><input class="w-url" type="url" inputmode="url" placeholder="Recipe link (optional)" aria-label="Recipe link (optional)"></div>`);
+  const wn=wa.querySelector(".w-name"),wu=wa.querySelector(".w-url");
+  const waGo=()=>{const v=wn.value.trim();if(!v){wn.focus();return}const u=wu.value.trim();
+    const ex=S.myDinners.find(x=>x.name.toLowerCase()===v.toLowerCase());if(ex){if(u)ex.url=u}else S.myDinners.push({name:v,url:u});
+    setPlan(date,{custom:{name:ex?ex.name:v,url:u||(ex&&ex.url)||"",cat:rule?rule.cat:"other",note:"Written in"}});drawSheet();scheduleSave()};
+  wa.querySelector("button").onclick=waGo;[wn,wu].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")waGo()});s.append(wa);
+
+  if(p){
+    s.append(extraPicker(p,"veggie","Add a veggie",S.veggies,vegPins(),"veggie"));
+    s.append(extraPicker(p,"side","Add a side",S.sides,sidePins(),"side"));
+    if(S.dessertDays.includes(date.getDay()))s.append(extraPicker(p,"dessert","Add dessert",[],sweetPins(),"sweet"));
+  }
+
+  if(date.getDay()===S.prepDay&&p){
+    s.append(el(`<h3>Meal prep for the week</h3>`));
+    s.append(el(`<p class="sub">Change this week's list here. To change what every week starts with, go to Settings.</p>`));
+    const list=el(`<div class="checklist"></div>`);
+    p.prep.forEach((it,i)=>{const row=el(`<div class="item"><label><input type="checkbox" ${it.done?"checked":""}><span>${esc(it.text)}</span></label><button class="rm" aria-label="Remove ${esc(it.text)}">×</button></div>`);
+      row.querySelector("input").onchange=e=>it.done=e.target.checked;row.querySelector(".rm").onclick=()=>{p.prep.splice(i,1);drawSheet()};list.append(row)});
+    s.append(list);
+    const ideas=S.prepIdeas.filter(t=>!p.prep.some(x=>x.text===t));
+    if(ideas.length){s.append(el(`<p class="sub" style="margin:12px 0 6px">Tap to add</p>`));const c=el(`<div class="chips"></div>`);
+      ideas.forEach(t=>{const b=el(`<button class="chip">+ ${esc(t)}</button>`);b.onclick=()=>{p.prep.push({text:t,done:false});drawSheet()};c.append(b)});s.append(c)}
+    const a=el(`<div class="addrow"><input placeholder="Add your own, like make muffins for the kids" aria-label="New prep task"><button class="btn small">Add</button></div>`);
+    const inp=a.querySelector("input"),go=()=>{if(inp.value.trim()){p.prep.push({text:inp.value.trim(),done:false});drawSheet()}};
+    a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};s.append(a);
+  }
+  const row=el(`<div class="row"></div>`);
+  if(p){const rm=el(`<button class="btn ghost">Remove dinner</button>`);rm.onclick=()=>{delete state.plan[k];drawSheet()};row.append(rm)}
+  const done=el(`<button class="btn solid">Done</button>`);done.onclick=closeSheet;row.append(done);s.append(row);
+  finishSheet(s);
+}
+
+/* ================= Settings tab ================= */
+/* ↑ ↓ buttons to set priority: items higher in the list show first in the app */
+const orderBtns=(i,n,label)=>`<span class="ord"><button class="ob" aria-label="Move ${esc(label)} up" ${i===0?"disabled":""}>↑</button><button class="ob" aria-label="Move ${esc(label)} down" ${i===n-1?"disabled":""}>↓</button></span>`;
+function wireOrder(li,arr,i,redraw,box){
+  const [u,d]=li.querySelectorAll(".ob");
+  const mv=dir=>{const j=i+dir;[arr[i],arr[j]]=[arr[j],arr[i]];redraw();const b=box.querySelectorAll(".li")[j];if(b){const f=b.querySelector(".ob:not([disabled])");f&&f.focus()}};
+  u.onclick=()=>mv(-1);d.onclick=()=>mv(1);
+}
+function listEditor(arr,placeholder,onChange){
+  const box=el(`<div class="list"></div>`);
+  const draw=()=>{box.innerHTML="";
+    arr.forEach((t,i)=>{const label=typeof t==="string"?t:t.name;
+      /* tap the name to change it in place; clearing it removes the item */
+      const li=el(`<div class="li"><input class="li-edit" value="${esc(label)}" aria-label="Edit ${esc(label)}">${orderBtns(i,arr.length,label)}<button class="rm" aria-label="Remove ${esc(label)}">×</button></div>`);
+      const ed=li.querySelector(".li-edit");
+      ed.oninput=()=>{const v=ed.value;if(typeof arr[i]==="string")arr[i]=v;else arr[i].name=v};
+      ed.onchange=()=>{const v=ed.value.trim();if(!v){arr.splice(i,1);draw()}else{if(typeof arr[i]==="string")arr[i]=v;else arr[i].name=v}onChange&&onChange()};
+      ed.onkeydown=e=>{if(e.key==="Enter")ed.blur()};
+      wireOrder(li,arr,i,()=>{draw();onChange&&onChange()},box);
+      li.querySelector(".rm").onclick=()=>{arr.splice(i,1);draw();onChange&&onChange()};box.append(li)});
+    const a=el(`<div class="addrow"><input placeholder="${esc(placeholder)}"><button class="btn small">Add</button></div>`);
+    const inp=a.querySelector("input"),go=()=>{const v=inp.value.trim();if(!v)return;arr.push(v);draw();onChange&&onChange();box.querySelector("input").focus()};
+    a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};box.append(a)};
+  draw();return box;
+}
+function section(title,desc){const s=el(`<div class="set"><h3>${title}</h3>${desc?`<p>${desc}</p>`:""}</div>`);$("#settingsBody").append(s);return s}
+function textField(label,obj,prop,after){const f=el(`<div class="field"><label>${label}</label><input value="${esc(obj[prop])}"></div>`);f.querySelector("input").oninput=e=>{obj[prop]=e.target.value;after&&after()};return f}
+/* Each settings card can be moved up or down; the order is saved */
+const SECTIONS={
+  nights:{title:"Theme nights",desc:"Pick a theme for any night. Add your own themes below, like Soup night or Breakfast for dinner.",draw:drawNights},
+  prep:{title:"Meal prep",desc:"Every new prep day starts with this list. You can still change any single week from that day.",draw:drawPrep},
+  veggies:{title:"Veggies",desc:"Quick picks for Add a veggie. Veggie pins from your boards show up there too.",draw:b=>b.append(listEditor(S.veggies,"e.g. Roasted asparagus"))},
+  sides:{title:"Sides",desc:"Quick picks for Add a side. Pins from your sides boards show up there too.",draw:b=>b.append(listEditor(S.sides,"e.g. Cornbread"))},
+  mydinners:{title:"Your own dinners",desc:"Dinners that aren't pins, like Leftovers or Grandma's chili. They show as one-tap choices on every night. Add a link if there's a recipe.",draw:drawMyDinners},
+  restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
+  groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
+  dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
+  boards:{title:"Pinterest boards",desc:"Add any board and say what it's for. Your boards stay secret; the app only reads them.",draw:drawBoards},
+  family:{title:"Family",desc:"",draw:b=>{b.append(textField("Family name",S,"family",renderHome));
+    b.append(el(`<label style="display:block;margin-top:6px;font-size:13px;font-weight:700">People who share reel ideas</label>`));b.append(listEditor(S.members,"Add a name",()=>{renderReels();renderHome()}))}},
+  google:{title:"Google",desc:"Signing in saves your plan to a Google Sheet so every phone sees the same plan, and lets Send to Skylight add dinners to your calendar.",draw:drawGoogle}
+};
+function renderSettings(){
+  const body=$("#settingsBody");body.innerHTML="";
+  S.sectionOrder=S.sectionOrder.filter(id=>SECTIONS[id]).concat(Object.keys(SECTIONS).filter(id=>!S.sectionOrder.includes(id)));
+  S.sectionOrder.forEach((id,i)=>{
+    const sec=SECTIONS[id];
+    const card=el(`<div class="set"><div class="set-head"><h3>${sec.title}</h3><span class="mv">
+      <button class="icon-btn sm" aria-label="Move ${sec.title} up" ${i===0?"disabled":""}>↑</button>
+      <button class="icon-btn sm" aria-label="Move ${sec.title} down" ${i===S.sectionOrder.length-1?"disabled":""}>↓</button></span></div>${sec.desc?`<p>${sec.desc}</p>`:""}</div>`);
+    const [up,down]=card.querySelectorAll(".mv button");
+    const move=dir=>{const o=S.sectionOrder,j=i+dir;[o[i],o[j]]=[o[j],o[i]];renderSettings();body.querySelectorAll(".set")[j].querySelector(".mv button:not([disabled])").focus()};
+    up.onclick=()=>move(-1);down.onclick=()=>move(1);
+    sec.draw(card);body.append(card);
+  });
+}
+function drawNights(box){
+  const nights=el(`<div class="nights"></div>`);
+  DAYNAMES.forEach((dn,i)=>{
+    const n=S.nights[i];
+    const r=el(`<div class="night"><b>${dn.slice(0,3)}</b><select aria-label="${dn} theme"><option value="">None</option>${S.themes.map(t=>`<option value="${esc(t.id)}" ${n&&n.theme===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+      <input aria-label="${dn} note" placeholder="Note, e.g. tacos, bowls or salad" value="${esc(n?n.note:"")}" ${n?"":"disabled"}></div>`);
+    const [sel,note]=r.querySelectorAll("select,input");
+    sel.onchange=()=>{if(!sel.value)delete S.nights[i];else S.nights[i]={theme:sel.value,note:""};renderSettings();renderLegend()};
+    note.oninput=()=>{if(S.nights[i])S.nights[i].note=note.value};
+    nights.append(r)});
+  box.append(nights);
+  box.append(el(`<h4 class="sub-h">Your themes</h4>`));
+  const list=el(`<div class="themes"></div>`);
+  S.themes.forEach((t,ti)=>{
+    const used=Object.values(S.nights).some(n=>n.theme===t.id);
+    const d=el(`<details class="theme-edit"><summary><i style="background:${t.color}"></i><b>${esc(t.name)}</b><span class="muted">${(t.quick||[]).length?`${t.quick.length} quick choice${t.quick.length>1?"s":""}`:""}</span></summary>
+      <div class="field"><label>Theme name</label><input data-k="name" value="${esc(t.name)}"></div>
+      <div class="field"><label>Words that match pins (separate with commas)</label><input data-k="words" value="${esc(t.words||"")}" placeholder="e.g. soup, chowder, stew"></div>
+      <div class="field"><label>Color (used on the Home theme cards)</label><div class="swatches">${PALETTE.map(([c,nm])=>`<button class="sw" style="background:${c}" aria-label="${nm}" title="${nm}" aria-pressed="${t.color===c}" data-c="${c}"></button>`).join("")}</div></div>
+      <label style="font-size:13px;font-weight:700">Quick choices (show as buttons on that night, like Pizza out)</label>
+      <div class="qlist"></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost small del">Delete theme</button></div></details>`);
+    d.querySelectorAll("input[data-k]").forEach(inp=>inp.oninput=()=>{t[inp.dataset.k]=inp.value;if(inp.dataset.k==="name")d.querySelector("summary b").textContent=inp.value;renderLegend()});
+    d.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{t.color=b.dataset.c;d.querySelectorAll(".sw").forEach(x=>x.setAttribute("aria-pressed",x===b));d.querySelector("summary i").style.background=t.color;renderLegend()});
+    t.quick=t.quick||[];
+    const q=d.querySelector(".qlist");
+    const drawQ=()=>{q.innerHTML="";t.quick.forEach((o,i)=>{const li=el(`<div class="li"><input class="li-edit" style="font-weight:700" value="${esc(o.name)}" aria-label="Choice name"><input class="li-edit" value="${esc(o.note||"")}" placeholder="Note" aria-label="Choice note">${orderBtns(i,t.quick.length,o.name)}<button class="rm" aria-label="Remove ${esc(o.name)}">×</button></div>`);
+      const [qn,qno]=li.querySelectorAll(".li-edit");qn.oninput=()=>{if(qn.value.trim())o.name=qn.value.trim()};qno.oninput=()=>{o.note=qno.value};
+      wireOrder(li,t.quick,i,drawQ,q);li.querySelector(".rm").onclick=()=>{t.quick.splice(i,1);drawQ()};q.append(li)});
+      const a=el(`<div class="addrow"><input placeholder="Choice, e.g. Pizza out"><input placeholder="Note (optional)"><button class="btn small">Add</button></div>`);
+      a.querySelector("button").onclick=()=>{const[n,no]=a.querySelectorAll("input");if(!n.value.trim())return;t.quick.push({name:n.value.trim(),note:no.value.trim()});drawQ()};q.append(a)};
+    drawQ();
+    d.querySelector(".del").onclick=async()=>{
+      if(used&&!(await confirmBox(`Delete ${t.name}?`,"Nights using this theme go back to regular nights.","Delete theme")))return;
+      S.themes.splice(ti,1);for(const k in S.nights)if(S.nights[k].theme===t.id)delete S.nights[k];renderSettings();renderLegend()};
+    list.append(d)});
+  box.append(list);
+  const add=el(`<div class="addrow"><input placeholder="New theme, e.g. Soup night" aria-label="New theme name"><button class="btn small">Add theme</button></div>`);
+  const inp=add.querySelector("input"),go=()=>{const n=inp.value.trim();if(!n)return;
+    const id="t"+Date.now().toString(36);S.themes.push({id,name:n,color:THEME_COLORS[S.themes.length%THEME_COLORS.length],words:n.split(" ")[0].toLowerCase(),quick:[]});
+    renderSettings();const last=[...$("#settingsBody").querySelectorAll(".theme-edit")].pop();if(last){last.open=true;last.querySelector('[data-k="words"]').focus()}};
+  add.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};box.append(add);
+}
+function drawMyDinners(box){
+  const list=el(`<div class="list"></div>`);
+  const draw=()=>{list.innerHTML="";
+    S.myDinners.forEach((o,i)=>{const li=el(`<div class="li"><input class="li-edit" style="font-weight:600" value="${esc(o.name)}" aria-label="Dinner name"><input class="li-edit" type="url" inputmode="url" value="${esc(o.url||"")}" placeholder="Link (optional)" aria-label="${esc(o.name)} link">${orderBtns(i,S.myDinners.length,o.name)}<button class="rm" aria-label="Remove ${esc(o.name)}">×</button></div>`);
+      const [n,u]=li.querySelectorAll(".li-edit");n.oninput=()=>{if(n.value.trim())o.name=n.value.trim()};u.oninput=()=>{o.url=u.value.trim()};
+      wireOrder(li,S.myDinners,i,draw,list);li.querySelector(".rm").onclick=()=>{S.myDinners.splice(i,1);draw()};list.append(li)});
+    const a=el(`<div class="addrow"><input placeholder="e.g. Grandma's chili" aria-label="New dinner"><input type="url" inputmode="url" placeholder="Link (optional)" aria-label="New dinner link"><button class="btn small">Add</button></div>`);
+    const [an,au]=a.querySelectorAll("input"),go=()=>{const v=an.value.trim();if(!v)return;S.myDinners.push({name:v,url:au.value.trim()});draw();scheduleSave()};
+    a.querySelector("button").onclick=go;[an,au].forEach(x=>x.onkeydown=e=>{if(e.key==="Enter")go()});list.append(a)};
+  draw();box.append(list);
+}
+function drawPrep(box){
+  const pd=el(`<div class="field"><label>Prep day</label><select>${DAYNAMES.map((d,i)=>`<option value="${i}" ${S.prepDay===i?"selected":""}>${d}</option>`).join("")}</select></div>`);
+  pd.querySelector("select").onchange=e=>{S.prepDay=+e.target.value};box.append(pd);
+  box.append(el(`<label style="font-size:13px;font-weight:700">Starting list</label>`));box.append(listEditor(S.prepStart,"e.g. Make overnight oats"));
+  box.append(el(`<label style="display:block;margin-top:14px;font-size:13px;font-weight:700">Ideas to tap and add</label>`));box.append(listEditor(S.prepIdeas,"e.g. Bake banana muffins"));
+}
+function drawDessert(box){
+  const dd=el(`<div class="chips"></div>`);
+  DAYNAMES.forEach((d,i)=>{const b=el(`<button class="chip" aria-pressed="${S.dessertDays.includes(i)}">${d.slice(0,3)}</button>`);
+    b.onclick=()=>{const j=S.dessertDays.indexOf(i);j>-1?S.dessertDays.splice(j,1):S.dessertDays.push(i);b.setAttribute("aria-pressed",j<0)};dd.append(b)});
+  box.append(dd);
+}
+const BOARD_USES=[["dinners","Dinners"],["veggies","Veggies"],["sides","Sides"],["desserts","Desserts"]];
+function drawBoards(box){
+  const list=el(`<div class="list"></div>`);
+  S.boardList.forEach((b,i)=>{
+    const li=el(`<div class="li"><input aria-label="Board name" value="${esc(b.name)}" style="flex:1"><select aria-label="${esc(b.name)} is for">${BOARD_USES.map(([v,l])=>`<option value="${v}" ${b.use===v?"selected":""}>${l}</option>`).join("")}</select><button class="rm" aria-label="Remove ${esc(b.name)}">×</button></div>`);
+    li.querySelector("input").oninput=e=>{b.name=e.target.value;renderPins()};
+    li.querySelector("select").onchange=e=>{b.use=e.target.value;renderPins()};
+    li.querySelector(".rm").before(el(orderBtns(i,S.boardList.length,b.name)));wireOrder(li,S.boardList,i,()=>{renderSettings();renderPins()},list);
+    li.querySelector(".rm").onclick=()=>{S.boardList.splice(i,1);renderSettings();renderPins()};
+    list.append(li)});
+  const a=el(`<div class="addrow"><input placeholder="Board name exactly as on Pinterest" aria-label="New board name"><select aria-label="New board is for">${BOARD_USES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select><button class="btn small">Add board</button></div>`);
+  a.querySelector("button").onclick=()=>{const n=a.querySelector("input").value.trim();if(!n)return;S.boardList.push({name:n,use:a.querySelector("select").value});renderSettings();renderPins()};
+  list.append(a);box.append(list);
+}
+function drawGoogle(box){
+  const g=el(`<div></div>`);
+  if(signedIn()){
+    g.append(el(`<p style="margin:0 0 10px">Signed in${store.get("hint","")?` as <b>${esc(store.get("hint",""))}</b>`:""}. ${G.sheetId?"Your plan saves to the Dinner Plan data sheet.":"Setting up your Dinner Plan data sheet…"}</p>`));
+    g.append(el(`<p class="muted" style="margin:0 0 10px">Reel ideas sheet: ${esc(reelStatus)}</p>`));
+    const row=el(`<div class="row" style="margin-top:0"></div>`);
+    if(G.sheetId){row.append(el(`<a class="btn ghost small" href="https://docs.google.com/spreadsheets/d/${esc(G.sheetId)}/edit" target="_blank" rel="noopener">Open the sheet</a>`));
+      const inv=el(`<button class="btn small">Copy invite link</button>`);
+      inv.onclick=()=>{const link=`${appUrl()}?sheet=${G.sheetId}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast("Invite link copied"),()=>prompt("Copy this link",link))};row.append(inv)}
+    const out=el(`<button class="btn ghost small">Sign out</button>`);out.onclick=()=>{signOut();renderSettings()};row.append(out);
+    g.append(row);
+    if(G.sheetId)g.append(el(`<p class="muted" style="margin:12px 0 0">To share with ${esc(namesList(S.members.slice(1)))}: open the sheet, tap Share and add their Gmail as an Editor. In Google Calendar, share the ${esc(S.calendar)} calendar with him too ("Make changes to events"). Then send them the invite link.</p>`));
+  }else{const b=el(`<button class="btn solid">Sign in with Google</button>`);b.onclick=signIn;g.append(b)}
+  box.append(g);
+  box.append(textField("Calendar name (the one Skylight shows)",S,"calendar"));
+  box.append(textField("Reel ideas sheet link (from the share-button setup)",S,"reelsSheet"));
+  box.append(textField("Recipe reader link (for grocery lists)",S,"recipeReader"));
+}
+
+/* Older saved settings → current shape */
+function migrate(){
+  if(!S.boardList&&S.boards){S.boardList=[{name:S.boards.dinners,use:"dinners"},{name:S.boards.sides,use:"sides"},{name:S.boards.desserts,use:"desserts"}].filter(b=>b.name)}
+  delete S.boards;
+  S.themes=S.themes||[];
+  for(const k in S.nights){const n=S.nights[k];
+    if(n.cat&&!n.theme){if(!themeById(n.cat)&&CAT[n.cat]){const kw=(KEYWORDS.find(([c])=>c===n.cat)||[])[1];
+        S.themes.push({id:n.cat,name:CAT[n.cat].label+" night",tag:CAT[n.cat].label,color:CAT[n.cat].color,words:kw?kw.source.replace(/\\b/g,"").split("|").join(", "):n.cat,quick:[]})}
+      n.theme=n.cat;delete n.cat}}
+  if(S.pizzaChoices){const p=themeById("pizza");if(p)p.quick=S.pizzaChoices;delete S.pizzaChoices}
+  if(!S.members||!S.members.length)S.members=["Selina",(S.husband&&S.husband!=="your husband")?S.husband:"Harrison"];
+  delete S.husband;
+  if(!S.pantry)S.pantry=["Salt","Black pepper","Salt and pepper","Olive oil","Vegetable oil","Water","Sugar","Flour"];
+  if(!S.recipeReader)S.recipeReader="https://script.google.com/macros/s/AKfycbz76WaUAjZIJLGR1k1jcux_DfFxoxlNkySqX_xevgG-hDp-iBNsZeGI6umC3snVV2gzKA/exec";
+  if(!S.reelsSheet)S.reelsSheet="1lPcwnCCNLg6bcC-2gXuYeIOlMVlYHmfWN_Y5Pv7EzWE";
+  S.sectionOrder=S.sectionOrder||["nights","prep","veggies","sides","dessert","boards","family","google"];
+  /* One name per theme night: an old night name ("Taco Tuesday") becomes the theme's name */
+  for(const k in S.nights){const n=S.nights[k],t=themeById(n.theme);
+    if(t&&n.label&&n.label.trim()&&n.label!==t.name){const shared=Object.values(S.nights).filter(x=>x.theme===t.id).length>1;if(!shared)t.name=n.label.trim()}
+    delete n.label}
+  S.themes.forEach((t,i)=>{delete t.tag;
+    if(!t.color||OLD_COLORS.includes(t.color.toUpperCase()))t.color=({tacos:"#FE9179",pizza:"#B89D47",big:"#355E58"})[t.id]||THEME_COLORS[(i*5)%THEME_COLORS.length]});
+  if(!Array.isArray(S.restaurants))S.restaurants=[];
+  if(!Array.isArray(S.myDinners))S.myDinners=[{name:"Leftovers",url:""}];
+  if(!S.sectionOrder.includes("mydinners")){const i=S.sectionOrder.indexOf("restaurants");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"mydinners")}
+  if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
+  if(!S.groceryStats)S.groceryStats={};
+}
+
+/* Small "are you sure?" box. Resolves true or false. */
+function confirmBox(title,body,okLabel){
+  return new Promise(res=>{
+    const wrap=el(`<div class="confirm-wrap" role="alertdialog" aria-modal="true" aria-labelledby="cfT" aria-describedby="cfB"><div class="confirm">
+      <h2 id="cfT">${esc(title)}</h2><p id="cfB">${esc(body)}</p>
+      <div class="row"><button class="btn ghost" data-a="no">Cancel</button><button class="btn danger" data-a="yes">${esc(okLabel)}</button></div></div></div>`);
+    const done=v=>{wrap.remove();document.removeEventListener("keydown",esc_);res(v)};
+    const esc_=e=>{if(e.key==="Escape")done(false)};
+    wrap.querySelector('[data-a="no"]').onclick=()=>done(false);wrap.querySelector('[data-a="yes"]').onclick=()=>done(true);
+    wrap.onclick=e=>{if(e.target===wrap)done(false)};document.addEventListener("keydown",esc_);
+    document.body.append(wrap);wrap.querySelector('[data-a="no"]').focus();
+  });
+}
+
+/* ================= Reels: who and when ================= */
+const reelKey=r=>r.source==="reel"&&r.url?r.url:r.name;   /* reels are told apart by their link */
+const namesList=a=>a.length<2?(a[0]||"your family"):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const RECENT_DAYS=14;
+const isRecentReel=r=>!!r.added&&(Date.now()-new Date(r.added).getTime())<RECENT_DAYS*864e5;
+const recentReels=()=>ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r))&&isRecentReel(r));
+function parseStamp(t){ /* Google Forms: "12/11/2026 14:05:33" */
+  const m=String(t||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m)return new Date(+m[3],m[1]-1,+m[2],+(m[4]||0),+(m[5]||0),+(m[6]||0)).toISOString();
+  const d=new Date(t);return isNaN(d)?"":d.toISOString();
+}
+
+/* ================= Favorites ================= */
+/* Saved by name so written-in dinners ("Grandma's chili") can be favorites too */
+const favKey=name=>String(name||"").trim().toLowerCase();
+const isFav=name=>!!state.favs[favKey(name)];
+function favFrom(x){ /* x = a pin/reel, or a planned night's meal */
+  return{name:x.name,url:x.url||"",img:x.img||"",cats:x.cats||["other"],source:x.source||"custom",platform:x.platform||"",board:x.board||"",added:new Date().toISOString().slice(0,10)};
+}
+function toggleFav(x){
+  const k=favKey(x.name);
+  if(state.favs[k]){delete state.favs[k];toast(`Removed ${x.name} from favorites`)}
+  else{state.favs[k]=favFrom(x);toast(`Saved ${x.name} to favorites`)}
+  scheduleSave();
+}
+const heart=(name,cls="")=>`<button class="fav ${cls}" aria-pressed="${isFav(name)}" aria-label="${isFav(name)?"Remove from":"Save to"} favorites: ${esc(name)}">${isFav(name)?"♥":"♡"}</button>`;
+function wireHeart(root,x,after){
+  const b=root.querySelector(".fav");if(!b)return;
+  b.addEventListener("click",e=>{e.stopPropagation();toggleFav(x);b.setAttribute("aria-pressed",isFav(x.name));b.textContent=isFav(x.name)?"♥":"♡";after&&after()});
+}
+/* How often a dinner shows up in the plan, and when it was last on it */
+function madeStats(name){
+  const k=favKey(name),today=key(new Date());let n=0,last="";
+  for(const d in state.plan){if(d>today)continue;const m=mealOf(state.plan[d]);if(m&&favKey(m.name)===k){n++;if(d>last)last=d}}
+  return{n,last};
+}
+function favAsPin(f){ /* a favorite that still exists as a pin uses the real pin */
+  return ALL.find(r=>favKey(r.name)===favKey(f.name)&&r.source!=="sidepin"&&r.source!=="sweetpin")||null;
+}
+function renderFavs(){
+  const box=$("#favList");box.innerHTML="";
+  const favs=Object.values(state.favs).sort((a,b)=>a.name.localeCompare(b.name));
+  $("#favCount").textContent=favs.length?`${favs.length} favorite${favs.length===1?"":"s"}. Tap one to pick it for this week.`:"";
+  if(!favs.length){box.append(el(`<p class="empty-note">Tap the ♡ on any pin, reel or planned dinner to save it here.</p>`));return}
+  favs.forEach(f=>{
+    const pin=favAsPin(f),pk=pin?pin.id:"fav:"+favKey(f.name),st=madeStats(f.name);
+    const color=pin?colorOfRecipe(pin):colorFor((f.cats||["other"])[0]);
+    const c=el(`<div class="pin favcard" role="button" tabindex="0" aria-pressed="${state.picks.has(pk)}" aria-label="${esc(f.name)}, tap to pick">
+      <div style="position:relative;--h:120px">${photo({img:(pin&&pin.img)||f.img,color})}<span class="tick">✓</span>${heart(f.name)}</div>
+      <div class="body"><h3>${esc(f.name)}</h3><p>${st.n?`Made ${st.n} time${st.n>1?"s":""} · last ${parseKey(st.last).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:"Not made yet"}</p></div></div>`);
+    wireHeart(c,f,renderFavs);
+    const pick=()=>{state.picks.has(pk)?state.picks.delete(pk):state.picks.add(pk);c.setAttribute("aria-pressed",state.picks.has(pk));renderTray()};
+    c.onclick=pick;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+    box.append(c)});
+}
+
+/* ================= Grocery list ================= */
+/* Ingredients come from each recipe's web page (via the free recipe reader you set up in Google).
+   Lines like "1/2 cup chopped cilantro" are split into amount, unit and item, then the same item
+   from different recipes is listed once with the amounts added together. */
+const FRAC={"½":.5,"¼":.25,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125};
+const UNITS=[["cup",/^(cups?|c\.)$/],["tbsp",/^(tablespoons?|tbsps?|tbs|tbl|T)$/],["tsp",/^(teaspoons?|tsps?|t)$/],["oz",/^(ounces?|oz)$/],["lb",/^(pounds?|lbs?)$/],
+  ["g",/^(grams?|g)$/],["kg",/^(kilograms?|kg)$/],["ml",/^(milliliters?|ml)$/],["l",/^(liters?|l)$/],["clove",/^cloves?$/],["can",/^cans?$/],["package",/^(packages?|pkgs?)$/],
+  ["jar",/^jars?$/],["bunch",/^bunch(es)?$/],["slice",/^slices?$/],["pinch",/^pinch(es)?$/],["dash",/^dash(es)?$/],["stick",/^sticks?$/],["head",/^heads?$/],["sprig",/^sprigs?$/]];
+const PREP=/\b(finely|roughly|coarsely|freshly|thinly|chopped|minced|diced|sliced|grated|shredded|crushed|peeled|seeded|halved|quartered|softened|melted|divided|packed|to taste|optional|for serving|for garnish|room temperature|large|medium|small|boneless|skinless)\b/gi;
+const AISLES=[["Produce",/lettuce|onion|garlic|tomato|pepper(?!corn)|cilantro|coriander leaves|parsley|basil|lime|lemon|avocado|potato|carrot|celery|broccoli|spinach|kale|cabbage|mushroom|zucchini|cucumber|jalape|ginger|scallion|green onion|apple|banana|berr|corn|squash|herb|thyme|rosemary|mint|shallot|bean sprout|asparagus|green bean/],
+  ["Meat & seafood",/chicken|beef|pork|sausage|bacon|shrimp|salmon|fish|turkey|steak|ham|lamb|chorizo|prawn|cod|tilapia/],
+  ["Dairy & eggs",/milk|butter|cheese|cream|yogurt|egg|parmesan|mozzarella|cheddar|ricotta|feta/],
+  ["Bakery & tortillas",/bread|tortilla|bun|roll|pita|naan|bagel|dough/],
+  ["Pasta, rice & grains",/pasta|spaghetti|penne|ziti|orzo|gnocchi|noodle|rice|quinoa|oat|lasagna|macaroni/],
+  ["Cans & jars",/broth|stock|tomato sauce|tomato paste|crushed tomato|diced tomato|beans|salsa|soy sauce|vinegar|honey|maple|mustard|ketchup|mayo|sriracha|hot sauce|coconut milk|pesto|bbq sauce|enchilada sauce/],
+  ["Spices & baking",/salt|pepper|cumin|paprika|chili powder|oregano|cinnamon|coriander|garlic powder|onion powder|cayenne|flour|sugar|baking|vanilla|yeast|cornstarch|seasoning|bay lea|nutmeg|turmeric/]];
+function parseQty(s){
+  let m=s.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return[+m[1]+m[2]/m[3],m[0]];
+  m=s.match(/^(\d+)\/(\d+)/);if(m)return[m[1]/m[2],m[0]];
+  m=s.match(/^(\d+(?:\.\d+)?)\s*([½¼¾⅓⅔⅛])?/);if(m)return[+m[1]+(m[2]?FRAC[m[2]]:0),m[0]];
+  m=s.match(/^[½¼¾⅓⅔⅛]/);if(m)return[FRAC[m[0]],m[0]];
+  return[null,""];
+}
+const singular=w=>w.replace(/(\w+?)(ies)$/,"$1y").replace(/(tomato|potato|jalapeno|jalapeño)es$/,"$1").replace(/([^s])s$/,"$1");
+function parseIngredient(line){
+  let s=String(line);for(let i=0;i<3;i++)s=s.replace(/\([^()]*\)/g," ");s=s.replace(/[()]/g," ").replace(/\s+/g," ").trim();
+  const raw=s;
+  let [qty,used]=parseQty(s);s=s.slice(used.length).trim();
+  s=s.replace(/^(-|to)\s*\d+(\/\d+)?\s*/,"");               /* "1-2 cups" → keep the first number */
+  let unit="";const w=s.split(" ")[0]||"";const wc=w.replace(/\.$/,"");const u=UNITS.find(([,re])=>re.test(wc))||UNITS.find(([,re])=>re.test(wc.toLowerCase()));
+  if(u){unit=u[0];s=s.slice(w.length).trim()}
+  s=s.replace(/^\/\s*[\d.]+\s*[a-z]+\.?\s*/i,"").replace(/^cans?\s+/i,"").replace(/\$[\d.]+\**/g,"");   /* "700 g / 1.2 lb …", "15 oz. can …", prices */
+  s=s.replace(/^of\s+/i,"").split(",")[0].replace(PREP,"").replace(/\s+/g," ").trim().toLowerCase();
+  s=s.replace(/^(and|or)\s+/,"").replace(/\s+(and|or)$/,"");
+  let name=s.split(" ").map(singular).join(" ")||raw.toLowerCase();
+  if(/^garlic clove$/.test(name)){name="garlic";if(!unit)unit="clove"}
+  name=name.replace(/^(each|of)\s+/,"").trim();
+  return{qty,unit,name,raw};
+}
+const fmtNum=n=>{const w=Math.floor(n),f=n-w,map=[[.25,"¼"],[.333,"⅓"],[.5,"½"],[.667,"⅔"],[.75,"¾"]];
+  const fr=map.find(([v])=>Math.abs(f-v)<.04);if(f<.04)return String(w);if(fr)return(w?w+" ":"")+fr[1];return(Math.round(n*100)/100).toString()};
+function aisleOf(name,item){
+  if(item&&(item.amounts.can||item.amounts.jar))return"Cans & jars";
+  if(/black pepper|powder|^ground (cumin|coriander|cinnamon|ginger|nutmeg|cloves)|^dried |seasoning|paprika|^cumin|oregano/.test(name))return"Spices & baking";
+  const a=AISLES.find(([,re])=>re.test(name));return a?a[0]:"Other"}
+function isPantry(name){return S.pantry.some(p=>{const k=favKey(p);return k&&(name===k||name===singular(k)||name.endsWith(" "+k))})}
+
+const SAMPLE_ING={ /* stand-ins so the preview has something to show before the recipe reader is set up */
+  "Birria tacos":["3 lbs beef chuck roast","4 dried guajillo chiles","1 white onion, chopped","6 cloves garlic","1 tbsp ground cumin","2 tsp dried oregano","1 cup chopped cilantro","16 corn tortillas","2 cups shredded Oaxaca cheese","2 limes"],
+  "Big batch chili":["2 lbs ground beef","1 large onion, diced","4 cloves garlic, minced","2 cans kidney beans","1 can crushed tomatoes","3 tbsp chili powder","1 tbsp ground cumin","1 tsp salt","1 cup shredded cheddar cheese"],
+  "Creamy Tuscan shrimp pasta":["1 lb shrimp, peeled","12 oz penne pasta","3 cloves garlic","1 cup heavy cream","1/2 cup grated parmesan","2 cups baby spinach","1/2 cup sun-dried tomatoes","2 tbsp butter","Salt and pepper to taste"],
+  "Fish tacos with slaw":["1 1/2 lbs cod","2 cups shredded cabbage","1/2 cup chopped cilantro","2 limes","12 corn tortillas","1/2 cup sour cream","1 tsp chili powder","1 avocado"],
+  "Shrimp tacos":["1 lb shrimp","1 tsp chili powder","1/2 tsp ground cumin","8 flour tortillas","1/4 cup cilantro, chopped","1 lime","1 avocado"],
+  "Slow cooker pot roast":["3 lb chuck roast","1 lb baby potatoes","4 carrots, chopped","1 onion","3 cloves garlic","2 cups beef broth","2 sprigs rosemary","Salt","Black pepper"],
+  "Garlic butter shrimp and rice":["1 lb shrimp","4 cloves garlic, minced","3 tbsp butter","1 cup white rice","1 lemon","2 tbsp chopped parsley","Salt"],
+  "Chicken taco bowls":["1 1/2 lbs chicken breast","1 cup white rice","1 can black beans","1 cup corn","1/2 cup salsa","1/4 cup chopped cilantro","1 lime","1 avocado"],
+  "Smash burgers":["1 1/2 lbs ground beef","4 burger buns","4 slices American cheese","1 onion, thinly sliced","Pickles","Salt"],
+  "Korean beef bowls":["1 lb ground beef","3 cloves garlic","1/4 cup soy sauce","2 tbsp brown sugar","1 tsp grated ginger","2 cups white rice","2 green onions"]
+};
+const isRecipeLink=u=>!!u&&/^https?:/.test(u)&&!/pinterest\.com\/lilfishy632\/?$/.test(u)&&!/instagram|tiktok|facebook/.test(u);
+async function ingredientsFor(m){
+  if(SAMPLE_ING[m.name])return SAMPLE_ING[m.name];
+  if(!isRecipeLink(m.url))return null;
+  if(state.ingr[m.url])return state.ingr[m.url];
+  if(!S.recipeReader)return null;
+  try{const r=await fetch(`${S.recipeReader}?url=${encodeURIComponent(m.url)}`);const j=await r.json();
+    if(j.ok&&j.ingredients&&j.ingredients.length){state.ingr[m.url]=j.ingredients;store.set("ingr",state.ingr);return j.ingredients}}catch(e){}
+  return null;
+}
+const groceryKey=days=>key(days[0])+"_"+key(days[days.length-1]);
+async function openGrocery(){
+  const days=visibleDays(),gk=groceryKey(days);
+  state.grocery[gk]=state.grocery[gk]||{checked:[],extra:[]};
+  const g=state.grocery[gk];
+  const s=$("#sheet");s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${state.view==="week"?fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})} · gathering ingredients…</p>`;
+  finishSheet(s);$("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;current=null;
+  const meals=days.map(d=>({d,p:state.plan[key(d)]})).filter(x=>x.p&&!(x.p.custom&&x.p.custom.cat==="out")).map(x=>({...x,m:mealOf(x.p)})).filter(x=>x.m);   /* nights out need no groceries */
+  const results=await Promise.all(meals.map(async x=>({...x,lines:await ingredientsFor(x.m)})));
+  const items={},missing=[];
+  results.forEach(({m,d,lines})=>{
+    if(!lines){missing.push(m);return}
+    lines.forEach(l=>{const it=parseIngredient(l);if(!it.name)return;
+      const e=items[it.name]=items[it.name]||{name:it.name,amounts:{},loose:0,for:new Set()};
+      if(it.qty!=null)e.amounts[it.unit]=(e.amounts[it.unit]||0)+it.qty;else e.loose++;
+      e.for.add(m.name)})});
+  /* veggies and sides picked from your quick lists go on the list too */
+  meals.forEach(({p})=>[p.veggie,p.side,p.dessert].forEach(x=>{if(x&&!x.id){const n=favKey(x.name);items[n]=items[n]||{name:x.name.toLowerCase(),amounts:{},loose:1,for:new Set(),extra:true}}}));
+  drawGrocery(gk,items,missing,meals.length);
+}
+function drawGrocery(gk,items,missing,nMeals){
+  const g=state.grocery[gk],s=$("#sheet");
+  /* Learns from you: something you've taken off (×) on 2+ lists, more often than you've bought it, moves to "Probably don't need" */
+  const stat=n=>S.groceryStats[n]||{skip:[],buy:0};
+  const likelySkip=n=>{const st=stat(n);return st.skip.length>=2&&st.skip.length>st.buy};
+  const all=Object.values(items).filter(i=>!g.checked.includes(i.name)),pantry=all.filter(i=>isPantry(i.name));
+  const maybe=all.filter(i=>!isPantry(i.name)&&likelySkip(i.name)),buy=all.filter(i=>!isPantry(i.name)&&!likelySkip(i.name));
+  const extras=g.extra.filter(t=>!g.checked.includes("x:"+t));
+  const amt=i=>Object.entries(i.amounts).map(([u,q])=>`${fmtNum(q)}${u?" "+u+(q>1&&!["oz","g","kg","ml","l","tbsp","tsp","lb"].includes(u)?"s":""):""}`).join(" + ");
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  const redraw=()=>drawGrocery(gk,items,missing,nMeals);
+  /* checking an item (got it) or tapping × (don't need) takes it off the list; × is remembered */
+  const row=(id,label,detail)=>{const r=el(`<div class="item"><label><input type="checkbox" aria-label="Got ${esc(label)}"><span><b>${esc(label)}</b>${detail?`<small>${esc(detail)}</small>`:""}</span></label><button class="skip" aria-label="Don't need ${esc(label)}" title="Don't need">×</button></div>`);
+    const off=()=>{if(!g.checked.includes(id))g.checked.push(id);scheduleSave();r.classList.add("gone");setTimeout(redraw,220)};
+    const learn=f=>{if(id.startsWith("x:"))return;const st=S.groceryStats[id]=S.groceryStats[id]||{skip:[],buy:0};f(st)};
+    r.querySelector("input").onchange=()=>{learn(st=>st.buy++);off()};
+    r.querySelector(".skip").onclick=()=>{learn(st=>{if(!st.skip.includes(gk))st.skip.push(gk)});off()};return r};
+  const open_=i=>!g.checked.includes(i.name);
+  s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${buy.length+extras.length?`${buy.length+extras.length} item${buy.length+extras.length===1?"":"s"} left from ${nMeals} dinner${nMeals===1?"":"s"}. Check off what you got, or tap × if you don't need it.`:"All done. Nothing left to buy."}</p>`;
+  if(!nMeals){s.append(el(`<p class="empty-note">Plan some dinners first, then come back for the list.</p>`))}
+  const byAisle={};buy.forEach(i=>{const a=aisleOf(i.name,i);(byAisle[a]=byAisle[a]||[]).push(i)});
+  [...AISLES.map(a=>a[0]),"Other"].filter(a=>byAisle[a]).forEach(a=>{
+    s.append(el(`<h3>${a}</h3>`));const list=el(`<div class="checklist grocery"></div>`);
+    byAisle[a].sort((x,y)=>x.name.localeCompare(y.name)).forEach(i=>{const q=amt(i);
+      list.append(row(i.name,cap(i.name)+(q?` · ${q}`:""),i.extra?"Side or veggie":`For ${[...i.for].join(", ")}`))});
+    s.append(list)});
+  if(extras.length){s.append(el(`<h3>Added by you</h3>`));const l=el(`<div class="checklist grocery"></div>`);
+    extras.forEach(t=>l.append(row("x:"+t,t,"")));s.append(l)}
+  if(maybe.length){s.append(el(`<h3>Probably don't need</h3>`));
+    s.append(el(`<p class="maybe-note">You usually take these off the list, so you likely don't need them. Still suggesting them just in case.</p>`));
+    const l=el(`<div class="checklist grocery"></div>`);
+    maybe.sort((x,y)=>x.name.localeCompare(y.name)).forEach(i=>{const q=amt(i);l.append(row(i.name,cap(i.name)+(q?` · ${q}`:""),`Taken off ${stat(i.name).skip.length} times · ${i.extra?"Side or veggie":`For ${[...i.for].join(", ")}`}`))});
+    s.append(l)}
+  const a=el(`<div class="addrow"><input placeholder="Add an item, like paper towels" aria-label="Add a grocery item"><button class="btn small">Add</button></div>`);
+  const inp=a.querySelector("input"),go=()=>{const v=inp.value.trim();if(v){g.extra=g.extra.filter(x=>x!==v);g.checked=g.checked.filter(x=>x!=="x:"+v);g.extra.push(v);redraw();scheduleSave()}};
+  a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};s.append(a);
+  if(pantry.length){const d=el(`<details class="write"><summary>Probably in your pantry (${pantry.length})</summary><div class="checklist grocery"></div></details>`);
+    pantry.forEach(i=>d.querySelector(".checklist").append(row(i.name,cap(i.name),`For ${[...i.for].join(", ")}`)));s.append(d)}
+  if(missing.length)s.append(el(`<p class="sub" style="margin-top:14px">No ingredient list for: ${missing.map(m=>esc(m.name)).join(", ")}. ${S.recipeReader?"Their pages don't share one, or it's a written-in dinner.":"Set up the recipe reader in Settings → Google to pull ingredients from your pins."} Add what you need above.</p>`));
+  const r=el(`<div class="row"></div>`);
+  const share=el(`<button class="btn solid">Share list</button>`);
+  share.onclick=()=>{const lines=[];[...AISLES.map(x=>x[0]),"Other"].filter(x=>byAisle[x]).forEach(x=>{lines.push(x.toUpperCase());byAisle[x].forEach(i=>{const q=amt(i);lines.push(`- ${cap(i.name)}${q?" ("+q+")":""}`)})});
+    extras.forEach(t=>lines.push("- "+t));
+    if(maybe.length){lines.push("MAYBE (usually don't need)");maybe.forEach(i=>lines.push("- "+cap(i.name)))}
+    const text=lines.join("\n");
+    if(navigator.share)navigator.share({title:"Grocery list",text}).catch(()=>{});
+    else (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>toast("List copied"),()=>prompt("Copy your list",text))};
+  const clear=el(`<button class="btn ghost">Clear list</button>`);
+  clear.onclick=async()=>{if(!(await confirmBox("Clear the grocery list?","Everything on this week's list comes off. New dinners you add later will still show up.","Clear list")))return;
+    Object.keys(items).forEach(k=>{if(!g.checked.includes(k))g.checked.push(k)});g.extra=[];redraw();scheduleSave()};
+  const done=el(`<button class="btn ghost">Done</button>`);done.onclick=closeSheet;
+  r.append(share,clear,done);s.append(r);
+  const nChecked=g.checked.length;
+  if(nChecked){const back=el(`<button class="clear-link">Bring back ${nChecked} checked-off item${nChecked===1?"":"s"}</button>`);back.onclick=()=>{g.checked=[];redraw();scheduleSave()};s.append(back)}
+  finishSheet(s);
+}
+
+$("#heroSettings").onclick=()=>switchTab("settings");
+$("#settingsBack").onclick=()=>switchTab("home");
+$("#groceryBtn").onclick=openGrocery;
+$("#homeGrocery").onclick=()=>{const t=new Date();state.view="week";state.cursor=t;openGrocery()};
+
+/* ================= Actions ================= */
+function refresh(){renderPlan();renderHome()}
+/* Only today and later get filled; past nights are left alone */
+const startOfToday=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const openDays=()=>visibleDays().filter(d=>d>=startOfToday());
+$("#autofill").onclick=()=>{let n=0;openDays().forEach(d=>{if(state.plan[key(d)])return;const v=autoPick(d);if(v){setPlan(d,v);n++}});refresh();toast(n?`Filled ${n} night${n===1?"":"s"}. Tap any night to swap.`:openDays().length?"Every night already has a dinner":"These days are already past")};
+$("#clearMonth").onclick=async()=>{
+  const week=state.view==="week",days=visibleDays(),ks=days.map(key).filter(k=>state.plan[k]);
+  const what=week?`the week of ${fmtRange(days[0],days[6])}`:state.cursor.toLocaleDateString("en-US",{month:"long"});
+  if(!ks.length){toast(`Nothing planned for ${what} yet`);return}
+  const ok=await confirmBox(`Clear ${what}?`,`This removes ${ks.length} dinner${ks.length===1?"":"s"}, including veggies, sides and meal prep. It can't be undone.`+(signedIn()?" Skylight keeps showing them until you tap Send to Skylight again.":""),week?"Clear week":"Clear month");
+  if(!ok)return;ks.forEach(k=>delete state.plan[k]);refresh();scheduleSave();toast("Cleared");
+};
+const step=dir=>{
+  if(state.view==="week"){state.cursor=addDays(state.cursor,7*dir);state.sel=addDays(state.sel,7*dir)}
+  else{const c=state.cursor;state.cursor=new Date(c.getFullYear(),c.getMonth()+dir,1)}
+  renderPlan();renderTray()};
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+$("#todayBtn").onclick=()=>{const t=new Date();state.sel=t;state.cursor=state.view==="week"?t:new Date(t.getFullYear(),t.getMonth(),1);renderPlan()};
+document.querySelectorAll("#viewSeg button").forEach(b=>b.onclick=()=>{state.view=b.dataset.v;
+  state.cursor=state.view==="month"?new Date(state.sel.getFullYear(),state.sel.getMonth(),1):new Date(state.sel);renderPlan();renderTray()});
+
+/* Signed in: writes the visible month(s) to the Dinners Google Calendar (Skylight shows it).
+   Not signed in: falls back to downloading a calendar file. */
+$("#sendSkylight").onclick=async()=>{
+  if(signedIn()){await syncCalendar(skylightDays());return}
+  if(onAppSite()){toast("Sign in with Google first (Settings)");switchTab("settings");return}
+  downloadIcs();
+};
+function downloadIcs(){
+  const ks=skylightDays().map(key).filter(k=>state.plan[k]);if(!ks.length){toast("Plan at least one dinner first");return}
+  const ic=s=>s.replace(/[,;\\]/g,m=>"\\"+m).replace(/\n/g,"\\n"),ymd=d=>key(d).replace(/-/g,"");
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dinner Plan//EN",`X-WR-CALNAME:${S.calendar}`];
+  ks.forEach(k=>{const d=parseKey(k),e=addDays(d,1);const p=state.plan[k],m=mealOf(p),ex=extrasText(p);
+    let desc=m.url?`Recipe: ${m.url}`:m.src;if(ex)desc+=`\nWith: ${ex}`;
+    L.push("BEGIN:VEVENT",`UID:dinner-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,`SUMMARY:${ic("Dinner: "+m.name+(ex?" + "+ex:""))}`,`DESCRIPTION:${ic(desc)}`,"END:VEVENT");
+    if(p.prep&&p.prep.length)L.push("BEGIN:VEVENT",`UID:prep-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,"SUMMARY:Meal prep",`DESCRIPTION:${ic(p.prep.map(x=>"- "+x.text).join("\n"))}`,"END:VEVENT")});
+  L.push("END:VCALENDAR");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download=`dinners-${key(state.cursor).slice(0,7)}.ics`;a.click();
+  toast(`Saved ${ks.length} dinners for your ${S.calendar} calendar`);
+}
+
+const TABS=["home","plan","pinterest","favs","reels","settings"];
+function switchTab(t){
+  document.querySelectorAll(".tabbar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  TABS.forEach(x=>$("#tab-"+x).hidden=x!==t);
+  $("#tray").style.visibility=["pinterest","reels","favs"].includes(t)?"visible":"hidden";
+  if(t==="favs")renderFavs();
+  if(t==="home")renderHome();if(t==="plan")renderPlan();if(t==="settings")renderSettings();
+  if(t==="pinterest"){renderBoards();renderPins()}
+  renderTray();window.scrollTo(0,0);
+}
+document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$("#scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+
+/* ================= Splash ================= */
+function hideSplash(){const s=$("#splash");if(!s||s.classList.contains("out"))return;s.classList.add("out");setTimeout(()=>s.remove(),500)}
+$("#splash").onclick=hideSplash;
+
+/* ================= Saving: this phone + the shared Google Sheet ================= */
+const CLIENT_ID="838006557-tpf2g4asujhvt0pa43ajje2dmieiriuk.apps.googleusercontent.com";
+const APP_URL="https://sfpierce19.github.io/dinner-plan/";
+const SCOPES=["https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/calendar.readonly","https://www.googleapis.com/auth/calendar.events"].join(" ");
+const onAppSite=()=>location.origin+location.pathname.replace(/index\.html$/,"")===APP_URL;
+const appUrl=()=>onAppSite()?APP_URL:location.origin+location.pathname;
+const store={get(k,d){try{const v=localStorage.getItem("dp."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem("dp."+k,JSON.stringify(v))}catch(e){}},
+             del(k){try{localStorage.removeItem("dp."+k)}catch(e){}}};
+const G={token:store.get("token",""),expires:store.get("expires",0),sheetId:store.get("sheetId","")};
+const signedIn=()=>!!G.token&&G.expires>Date.now()+60000;
+
+function snapshot(){return{settings:S,plan:state.plan,myReels:state.myReels,dismissed:[...state.dismissed],favs:state.favs,grocery:state.grocery}}
+function applySnapshot(d){
+  if(!d)return;
+  if(d.settings){for(const k in d.settings)S[k]=d.settings[k];S.nights=Object.fromEntries(Object.entries(S.nights||{}).map(([k,v])=>[+k,v]));migrate()}
+  if(d.plan)state.plan=d.plan;
+  if(d.myReels){state.myReels=[];d.myReels.forEach(r=>{if(!ALL.some(x=>x.source==="reel"&&x.name===r.name))add(r.name,"reel",30,{from:r.from&&r.from!=="you"?r.from:"",platform:r.platform,url:r.url,added:r.added||""});state.myReels.push(r)})}
+  if(d.dismissed)state.dismissed=new Set(d.dismissed);
+  if(d.favs)state.favs=d.favs;
+  if(d.grocery)state.grocery=d.grocery;
+}
+let lastSaved="",saveTimer=null,saving=false;
+function scheduleSave(){
+  const snap=JSON.stringify(snapshot());
+  if(snap===lastSaved)return;
+  const now=new Date().toISOString();
+  store.set("data",JSON.parse(snap));store.set("updatedAt",now);   /* always kept on this phone */
+  const ss=$("#settingsSaved");if(ss&&!signedIn())ss.textContent="Saved on this phone ✓";
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushSheet(snap,now),1500);
+  lastSaved=snap;
+}
+function setStatus(text,action){
+  const s=$("#syncStatus");s.textContent=text;s.onclick=action||null;s.classList.toggle("act",!!action);
+  const ss=$("#settingsSaved");if(ss)ss.textContent=/Saving/.test(text)?"Saving…":/Saved to Google/.test(text)?"Saved to Google ✓":/Couldn't/.test(text)?text:"Saved on this phone ✓";
+}
+
+/* ---- Sign in (full-page redirect: works inside an iPhone Home Screen app) ---- */
+function signIn(silent){
+  silent=silent===true;
+  const st=(silent?"s":"")+Math.random().toString(36).slice(2);store.set("oauthState",st);
+  const p=new URLSearchParams({client_id:CLIENT_ID,redirect_uri:APP_URL,response_type:"token",scope:SCOPES,include_granted_scopes:"true",state:st});
+  if(silent){p.set("prompt","none");store.set("silentAt",Date.now())}
+  else if(!G.everSigned)p.set("prompt","consent");
+  if(store.get("hint",""))p.set("login_hint",store.get("hint",""));
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+p;
+}
+function signOut(){G.token="";G.expires=0;store.del("token");store.del("expires");setStatus("Saved on this phone · Sign in",signIn)}
+/* Quiet sign-in refresh: Google's sign-in lasts about an hour. When it runs out, bounce through Google
+   with no screens (prompt=none) and come straight back signed in. Tried at most once every 10 minutes,
+   so if Google needs a tap (signed out of Google, etc.) the app just shows "Sign in to sync". */
+const canQuietSignIn=()=>G.everSigned&&onAppSite()&&navigator.onLine!==false&&Date.now()-store.get("silentAt",0)>10*60*1000;
+function quietSignIn(){if(!canQuietSignIn())return false;setStatus("Signing in…");signIn(true);return true}
+/* Remember which Google account this phone uses, so the quiet refresh picks the right one */
+async function rememberAccount(){try{const c=await gapi(`https://www.googleapis.com/calendar/v3/calendars/primary?fields=id`);if(c&&c.id&&/@/.test(c.id))store.set("hint",c.id)}catch(e){}}
+function readRedirect(){
+  if(!location.hash.includes("access_token")&&!location.hash.includes("error="))return;
+  const h=new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null,"",location.pathname+location.search);
+  const quiet=(h.get("state")||"").startsWith("s");
+  if(h.get("error")){if(!quiet)toast("Google sign-in didn't finish. Try again from Settings.");return quiet?"quiet-failed":undefined}
+  if(h.get("state")!==store.get("oauthState","")){if(!quiet)toast("Sign-in check failed. Try again.");return}
+  G.token=h.get("access_token");G.expires=Date.now()+(+h.get("expires_in")||3600)*1000;
+  store.set("token",G.token);store.set("expires",G.expires);store.set("everSigned",true);
+  const got=h.get("scope")||"";   /* Google lets people untick permissions on the consent screen */
+  if(got&&!(/calendar\.events/.test(got)&&/spreadsheets/.test(got)))setTimeout(()=>toast("Google didn't give every permission. Sign in again and tick all the boxes."),2500);
+  return quiet?"quiet":true;
+}
+async function gapi(url,opts={}){
+  if(!signedIn())throw Object.assign(new Error("signin"),{code:401});
+  for(let tries=0;;tries++){
+  const r=await fetch(url,{...opts,headers:{Authorization:"Bearer "+G.token,"Content-Type":"application/json",...(opts.headers||{})}});
+  if(r.status===401){signOut();throw Object.assign(new Error("signin"),{code:401})}
+  if(!r.ok){const t=await r.text();
+    if((r.status===429||(r.status===403&&/rateLimit|userRateLimit|quotaExceeded/i.test(t)))&&tries<4){await new Promise(z=>setTimeout(z,800*2**tries));continue}   /* slow down and retry */
+    throw Object.assign(new Error(t),{code:r.status})}
+  return r.status===204?null:r.json();
+  }
+}
+
+/* ---- The shared sheet: "Plan" tab is readable by people, "Settings" tab holds the app's data ---- */
+const SHEETS="https://sheets.googleapis.com/v4/spreadsheets";
+async function ensureSheet(){
+  if(G.sheetId)return G.sheetId;
+  const r=await gapi(SHEETS,{method:"POST",body:JSON.stringify({properties:{title:"Dinner Plan data"},sheets:[{properties:{title:"Plan"}},{properties:{title:"Settings"}}]})});
+  G.sheetId=r.spreadsheetId;store.set("sheetId",G.sheetId);store.set("syncedSheet",G.sheetId);return G.sheetId;
+}
+async function pullSheet(){
+  const id=await ensureSheet();
+  const r=await gapi(`${SHEETS}/${id}/values/Settings!A1:B2`);
+  const rows=(r&&r.values)||[];const get=k=>(rows.find(x=>x[0]===k)||[])[1];
+  const remoteAt=get("updatedAt")||"",localAt=store.get("updatedAt","");
+  const knowsSheet=store.get("syncedSheet","")===id;   /* a new phone never overwrites the shared plan */
+  if(get("data")&&(remoteAt>localAt||!knowsSheet)){applySnapshot(JSON.parse(get("data")));store.set("data",snapshot());store.set("updatedAt",remoteAt);lastSaved=JSON.stringify(snapshot());store.set("syncedSheet",id);return"pulled"}
+  store.set("syncedSheet",id);
+  if(localAt&&localAt>remoteAt){await pushSheet(JSON.stringify(snapshot()),localAt);return"pushed"}
+  return"same";
+}
+async function pushSheet(snap,at){
+  if(!signedIn()){setStatus("Saved on this phone · Sign in to share",signIn);return}
+  if(G.sheetId&&store.get("syncedSheet","")!==G.sheetId)return;   /* wait for the first pull */
+  if(saving){clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushSheet(snap,at),1500);return}
+  saving=true;setStatus("Saving…");
+  try{
+    const id=await ensureSheet();const d=JSON.parse(snap);
+    const rows=[["Date","Dinner","Veggie","Side","Dessert","Meal prep"]].concat(Object.keys(d.plan).sort().map(k=>{const p=d.plan[k],m=mealOf(p);
+      return[k,m?m.name:"",p.veggie?p.veggie.name:"",p.side?p.side.name:"",p.dessert?p.dessert.name:"",(p.prep||[]).map(x=>x.text).join("; ")]}));
+    await gapi(`${SHEETS}/${id}/values:batchClear`,{method:"POST",body:JSON.stringify({ranges:["Plan!A:F"]})});
+    await gapi(`${SHEETS}/${id}/values:batchUpdate`,{method:"POST",body:JSON.stringify({valueInputOption:"RAW",data:[
+      {range:"Plan!A1",values:rows},{range:"Settings!A1:B2",values:[["data",snap],["updatedAt",at]]}]})});
+    setStatus("Saved to Google ✓");
+  }catch(e){setStatus(e.code===401?"Saved on this phone · Sign in again":"Couldn't save to Google · Tap to retry",e.code===401?signIn:()=>pushSheet(snap,at))}
+  finally{saving=false}
+}
+
+/* ---- Reel ideas from the share button's Google Sheet (Timestamp | Reel link | What is it? | Shared by) ---- */
+let reelStatus="not checked yet";   /* shown in Settings → Google to help spot sharing problems */
+async function loadReelSheet(){
+  const id=(S.reelsSheet||"").match(/[-\w]{25,}/);if(!id){reelStatus="no link in the setting below";return 0}if(!signedIn())return 0;
+  let r;try{r=await gapi(`${SHEETS}/${id[0]}/values/A2:D500`)}catch(e){reelStatus=e.code===403||e.code===404?"can't open it with this Google account. Share it with this Gmail as Editor.":"couldn't reach it ("+(e.code||"no connection")+")";throw e}
+  reelStatus=`opened ✓ ${((r&&r.values)||[]).length} reel${((r&&r.values)||[]).length===1?"":"s"} in the sheet`;let n=0;
+  for(let i=ALL.length-1;i>=0;i--)if(ALL[i].source==="reel"&&ALL[i].sample)ALL.splice(i,1);   /* real reels replace the examples */
+  ((r&&r.values)||[]).forEach(([ts,link,what,by])=>{
+    if(!link||ALL.some(x=>x.source==="reel"&&x.url===link))return;
+    const plat=/tiktok/i.test(link)?"TikTok":/facebook|fb\./i.test(link)?"Facebook":/instagram/i.test(link)?"Instagram":"Link";
+    add((what||"").trim()||(plat==="Link"?"Shared reel":plat+" reel"),"reel",30,{from:(by||"").trim(),platform:plat,url:link.trim(),added:parseStamp(ts),fromSheet:true});n++});
+  renderReels();renderHome();
+  return n;
+}
+
+/* Delete a reel everywhere: its row comes out of the reel ideas sheet */
+async function deleteReel(r){
+  if(!(await confirmBox("Delete this reel?",`${r.name}${r.from?` from ${r.from}`:""} will be removed${r.fromSheet?" from the reel ideas sheet, so it's gone on every phone":""}.`,"Yes, delete")))return;
+  if(r.fromSheet){
+    if(!signedIn()){toast("Sign in with Google first, then delete");return}
+    try{
+      const id=(S.reelsSheet.match(/[-\w]{25,}/)||[])[0];
+      const meta=await gapi(`${SHEETS}/${id}?fields=sheets.properties`);
+      const gid=meta.sheets[0].properties.sheetId;
+      const rows=((await gapi(`${SHEETS}/${id}/values/B1:B1000`)).values)||[];
+      const idx=rows.findIndex(x=>(x[0]||"").trim()===r.url);     /* look it up fresh in case rows moved */
+      if(idx>0)await gapi(`${SHEETS}/${id}:batchUpdate`,{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:gid,dimension:"ROWS",startIndex:idx,endIndex:idx+1}}}]})});
+    }catch(e){toast(e.code===401?"Sign in again, then delete":"Couldn't reach the reel ideas sheet. Try again.");return}
+  }
+  const i=ALL.indexOf(r);if(i>-1)ALL.splice(i,1);
+  state.myReels=state.myReels.filter(x=>!(x.url===r.url&&x.name===r.name));
+  state.dismissed.add(reelKey(r));   /* keeps examples and old copies from coming back */
+  state.picks.delete(r.id);renderReels();renderTray();renderHome();scheduleSave();toast("Reel deleted");
+}
+
+/* Turn a Google error into something readable (shown in the toast so problems can be diagnosed) */
+function googleWhy(e){
+  let m="";try{const j=JSON.parse(e.message);m=(j.error&&(j.error.message||j.error.status))||""}catch(_){m=e.message||""}
+  if(/has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m))return"the API is turned off in your Google Cloud project ("+(/calendar/i.test(m)?"Google Calendar API":/sheets/i.test(m)?"Google Sheets API":"see details")+"). Turn it on, then try again.";
+  if(/insufficient|scope/i.test(m))return"sign-in is missing calendar permission. Sign out and sign in again, and tick every box.";
+  if(!navigator.onLine)return"no internet connection.";
+  return(e.code?e.code+" ":"")+(m||"unknown error").slice(0,160);
+}
+/* ---- Dinners calendar ---- */
+const CAL="https://www.googleapis.com/calendar/v3";
+async function findCalendar(){
+  const want=(S.calendar||"").trim().toLowerCase();let page="";
+  do{const r=await gapi(`${CAL}/users/me/calendarList?maxResults=250${page?"&pageToken="+page:""}`);
+    const c=(r.items||[]).find(x=>(x.summaryOverride||x.summary||"").trim().toLowerCase()===want);if(c)return c.id;page=r.nextPageToken||""}while(page);
+  return null;
+}
+/* Look up what's already on the Dinners calendar for these days in ONE request,
+   then only add, change or remove the events that need it (no guessing, far fewer calls). */
+async function existingEvents(cal,from,to){
+  const found={};let page="";
+  const q=`timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&showDeleted=true&singleEvents=true&maxResults=2500`;
+  do{const r=await gapi(`${CAL}/calendars/${encodeURIComponent(cal)}/events?${q}${page?"&pageToken="+page:""}`);
+    (r.items||[]).forEach(e=>{if(/^(dp|mp)\d{8}$/.test(e.id))found[e.id]=e.status});page=r.nextPageToken||""}while(page);
+  return found;
+}
+async function syncCalendar(days){
+  const btn=$("#sendSkylight");btn.disabled=true;const label=btn.textContent;btn.textContent="Sending…";
+  try{
+    const cal=await findCalendar();
+    if(!cal){toast(`Couldn't find a calendar called "${S.calendar}". Check the name in Settings.`);return}
+    const from=new Date(days[0]);from.setDate(from.getDate()-2);const to=new Date(days[days.length-1]);to.setDate(to.getDate()+3);
+    const have=await existingEvents(cal,from,to);
+    const base=`${CAL}/calendars/${encodeURIComponent(cal)}/events`;
+    const put=(id,body)=>have[id]?gapi(`${base}/${id}`,{method:"PUT",body:JSON.stringify({...body,status:"confirmed"})})
+                                  :gapi(base,{method:"POST",body:JSON.stringify({id,...body})});
+    const drop=id=>have[id]&&have[id]!=="cancelled"?gapi(`${base}/${id}`,{method:"DELETE"}).catch(e=>{if(![404,410].includes(e.code))throw e}):null;
+    const jobs=[];let n=0;
+    days.forEach(d=>{
+      const k=key(d),ymd=k.replace(/-/g,""),p=state.plan[k],m=mealOf(p),e=new Date(d);e.setDate(e.getDate()+1);
+      const day={start:{date:k},end:{date:key(e)},transparency:"transparent"};
+      if(m){n++;const ex=extrasText(p);let desc=m.url?`Recipe: ${m.url}`:(m.src||"");if(ex)desc+=`\nWith: ${ex}`;
+        jobs.push(()=>put("dp"+ymd,{...day,summary:"Dinner: "+m.name+(ex?" + "+ex:""),description:desc}))}
+      else jobs.push(()=>drop("dp"+ymd));
+      if(p&&p.prep&&p.prep.length)jobs.push(()=>put("mp"+ymd,{...day,summary:"Meal prep",description:p.prep.map(x=>"• "+x.text).join("\n")}));
+      else jobs.push(()=>drop("mp"+ymd));
+    });
+    for(const j of jobs)await j();   /* one at a time: only a handful of calls now */
+    toast(n?`Sent ${n} dinner${n===1?"":"s"} to Skylight`:"Nothing planned to send yet");
+  }catch(e){toast(e.code===401?"Sign in again, then try once more":"Couldn't reach Google Calendar: "+googleWhy(e));if(e.code===401)signIn()}
+  finally{btn.disabled=false;btn.textContent=label}
+}
+
+/* Pull the shared plan + reel ideas from Google */
+let syncing=false,lastSync=0;
+async function syncNow(first){
+  if(syncing)return;syncing=true;setStatus("Syncing…");
+  try{const r=await pullSheet();
+    if(r==="pulled"){renderBoards();renderPins();renderReels();refresh();if(state.picks.size)renderTray();if(!first)toast("Updated with the latest plan")}
+    setStatus("Saved to Google ✓");lastSync=Date.now();
+    loadReelSheet().catch(e=>{if(e.code===403||e.code===404)toast("Can't open the reel ideas sheet. Ask Selina to share it with your Gmail.")})}
+  catch(e){
+    if(e.code===401){if(!quietSignIn())setStatus("Sign in to sync",signIn)}
+    else setStatus("Couldn't reach Google · Tap to retry",()=>syncNow());
+    if(e.code===403||e.code===404)toast("Can't open the shared sheet. Ask Selina to share it with your Gmail.")}
+  finally{syncing=false}
+}
+function onResume(){
+  if(!onAppSite())return;
+  if(Date.now()-lastSync<15000)return;                       /* just checked */
+  if($("#sheet").classList.contains("show"))return;          /* don't swap the plan out from under an open night */
+  if(document.querySelector(".confirm-wrap"))return;
+  if(signedIn())syncNow();else quietSignIn();
+}
+
+/* ---- Start up ---- */
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  /* Invite link (?sheet=…) stays in the address so "Add to Home Screen" keeps it:
+     the Home Screen app has its own storage, separate from Safari's */
+  if(q.get("sheet")){G.sheetId=q.get("sheet");store.set("sheetId",G.sheetId)}
+  G.everSigned=store.get("everSigned",false);
+  const justSigned=readRedirect();
+  applySnapshot(store.get("data",null));
+  state.ingr=store.get("ingr",{});
+  migrate();
+  lastSaved=JSON.stringify(snapshot());
+  $("#splashHello").textContent=`Hi, ${famShort()}`;
+  renderFilters();renderBoards();renderPins();renderReels();renderHome();renderPlan();
+  if(justSigned===true){$("#splash").remove();switchTab("settings");toast("Signed in to Google")}
+  else if(justSigned==="quiet"||justSigned==="quiet-failed")$("#splash").remove();   /* back from a quiet refresh: no splash again */
+  else setTimeout(hideSplash,reducedMotion()?900:1500);
+  /* save after anything changes */
+  ["click","input","change"].forEach(ev=>document.addEventListener(ev,()=>setTimeout(scheduleSave,0)));
+  if(!onAppSite()){setStatus("Preview");return}
+  if(signedIn()){
+    if(justSigned||!store.get("hint",""))rememberAccount();
+    await syncNow(true);
+  }else if(!quietSignIn())setStatus(G.everSigned?"Sign in to sync":"Sign in with Google",signIn);
+  /* Coming back to the app (from another app or the Home Screen): check for the other phone's changes */
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")onResume()});
+  window.addEventListener("pageshow",e=>{if(e.persisted)onResume()});
+})();
 </script>
-</body></html>
+</body>
+</html>
