@@ -1419,14 +1419,20 @@ function readRedirect(){
   if(h.get("state")!==store.get("oauthState","")){toast("Sign-in check failed. Try again.");return}
   G.token=h.get("access_token");G.expires=Date.now()+(+h.get("expires_in")||3600)*1000;
   store.set("token",G.token);store.set("expires",G.expires);store.set("everSigned",true);
+  const got=h.get("scope")||"";   /* Google lets people untick permissions on the consent screen */
+  if(got&&!(/calendar\.events/.test(got)&&/spreadsheets/.test(got)))setTimeout(()=>toast("Google didn't give every permission. Sign in again and tick all the boxes."),2500);
   return true;
 }
 async function gapi(url,opts={}){
   if(!signedIn())throw Object.assign(new Error("signin"),{code:401});
+  for(let tries=0;;tries++){
   const r=await fetch(url,{...opts,headers:{Authorization:"Bearer "+G.token,"Content-Type":"application/json",...(opts.headers||{})}});
   if(r.status===401){signOut();throw Object.assign(new Error("signin"),{code:401})}
-  if(!r.ok){const t=await r.text();throw Object.assign(new Error(t),{code:r.status})}
+  if(!r.ok){const t=await r.text();
+    if((r.status===429||(r.status===403&&/rateLimit|userRateLimit|quotaExceeded/i.test(t)))&&tries<4){await new Promise(z=>setTimeout(z,800*2**tries));continue}   /* slow down and retry */
+    throw Object.assign(new Error(t),{code:r.status})}
   return r.status===204?null:r.json();
+  }
 }
 
 /* ---- The shared sheet: "Plan" tab is readable by people, "Settings" tab holds the app's data ---- */
@@ -1497,6 +1503,14 @@ async function deleteReel(r){
   state.picks.delete(r.id);renderReels();renderTray();renderHome();scheduleSave();toast("Reel deleted");
 }
 
+/* Turn a Google error into something readable (shown in the toast so problems can be diagnosed) */
+function googleWhy(e){
+  let m="";try{const j=JSON.parse(e.message);m=(j.error&&(j.error.message||j.error.status))||""}catch(_){m=e.message||""}
+  if(/has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m))return"the API is turned off in your Google Cloud project ("+(/calendar/i.test(m)?"Google Calendar API":/sheets/i.test(m)?"Google Sheets API":"see details")+"). Turn it on, then try again.";
+  if(/insufficient|scope/i.test(m))return"sign-in is missing calendar permission. Sign out and sign in again, and tick every box.";
+  if(!navigator.onLine)return"no internet connection.";
+  return(e.code?e.code+" ":"")+(m||"unknown error").slice(0,160);
+}
 /* ---- Dinners calendar ---- */
 const CAL="https://www.googleapis.com/calendar/v3";
 async function findCalendar(){
@@ -1505,31 +1519,39 @@ async function findCalendar(){
     const c=(r.items||[]).find(x=>(x.summaryOverride||x.summary||"").trim().toLowerCase()===want);if(c)return c.id;page=r.nextPageToken||""}while(page);
   return null;
 }
-async function putEvent(cal,id,body){
-  const base=`${CAL}/calendars/${encodeURIComponent(cal)}/events`;
-  try{await gapi(`${base}/${id}`,{method:"PUT",body:JSON.stringify({...body,status:"confirmed"})})}
-  catch(e){if(e.code===404)await gapi(base,{method:"POST",body:JSON.stringify({id,...body})});else throw e}
+/* Look up what's already on the Dinners calendar for these days in ONE request,
+   then only add, change or remove the events that need it (no guessing, far fewer calls). */
+async function existingEvents(cal,from,to){
+  const found={};let page="";
+  const q=`timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&showDeleted=true&singleEvents=true&maxResults=2500`;
+  do{const r=await gapi(`${CAL}/calendars/${encodeURIComponent(cal)}/events?${q}${page?"&pageToken="+page:""}`);
+    (r.items||[]).forEach(e=>{if(/^(dp|mp)\d{8}$/.test(e.id))found[e.id]=e.status});page=r.nextPageToken||""}while(page);
+  return found;
 }
-async function dropEvent(cal,id){try{await gapi(`${CAL}/calendars/${encodeURIComponent(cal)}/events/${id}`,{method:"DELETE"})}catch(e){if(![404,410].includes(e.code))throw e}}
 async function syncCalendar(days){
   const btn=$("#sendSkylight");btn.disabled=true;const label=btn.textContent;btn.textContent="Sending…";
   try{
     const cal=await findCalendar();
     if(!cal){toast(`Couldn't find a calendar called "${S.calendar}". Check the name in Settings.`);return}
+    const from=new Date(days[0]);from.setDate(from.getDate()-2);const to=new Date(days[days.length-1]);to.setDate(to.getDate()+3);
+    const have=await existingEvents(cal,from,to);
+    const base=`${CAL}/calendars/${encodeURIComponent(cal)}/events`;
+    const put=(id,body)=>have[id]?gapi(`${base}/${id}`,{method:"PUT",body:JSON.stringify({...body,status:"confirmed"})})
+                                  :gapi(base,{method:"POST",body:JSON.stringify({id,...body})});
+    const drop=id=>have[id]&&have[id]!=="cancelled"?gapi(`${base}/${id}`,{method:"DELETE"}).catch(e=>{if(![404,410].includes(e.code))throw e}):null;
     const jobs=[];let n=0;
-    (days||monthDays()).forEach(d=>{
+    days.forEach(d=>{
       const k=key(d),ymd=k.replace(/-/g,""),p=state.plan[k],m=mealOf(p),e=new Date(d);e.setDate(e.getDate()+1);
       const day={start:{date:k},end:{date:key(e)},transparency:"transparent"};
-      if(m){n++;const ex=extrasText(p);let desc=m.url?`Recipe: ${m.url}`:m.src;if(ex)desc+=`\nWith: ${ex}`;
-        jobs.push(()=>putEvent(cal,"dp"+ymd,{...day,summary:"Dinner: "+m.name+(ex?" + "+ex:""),description:desc}))}
-      else jobs.push(()=>dropEvent(cal,"dp"+ymd));
-      if(p&&p.prep&&p.prep.length)jobs.push(()=>putEvent(cal,"mp"+ymd,{...day,summary:"Meal prep",description:p.prep.map(x=>"• "+x.text).join("\n")}));
-      else jobs.push(()=>dropEvent(cal,"mp"+ymd));
+      if(m){n++;const ex=extrasText(p);let desc=m.url?`Recipe: ${m.url}`:(m.src||"");if(ex)desc+=`\nWith: ${ex}`;
+        jobs.push(()=>put("dp"+ymd,{...day,summary:"Dinner: "+m.name+(ex?" + "+ex:""),description:desc}))}
+      else jobs.push(()=>drop("dp"+ymd));
+      if(p&&p.prep&&p.prep.length)jobs.push(()=>put("mp"+ymd,{...day,summary:"Meal prep",description:p.prep.map(x=>"• "+x.text).join("\n")}));
+      else jobs.push(()=>drop("mp"+ymd));
     });
-    let i=0;const worker=async()=>{while(i<jobs.length){const j=jobs[i++];await j()}};
-    await Promise.all([worker(),worker(),worker(),worker()]);
-    toast(`Sent ${n} dinners to Skylight`);
-  }catch(e){toast(e.code===401?"Sign in again, then try once more":"Couldn't reach Google Calendar. Try again.");if(e.code===401)signIn()}
+    for(const j of jobs)await j();   /* one at a time: only a handful of calls now */
+    toast(n?`Sent ${n} dinner${n===1?"":"s"} to Skylight`:"Nothing planned to send yet");
+  }catch(e){toast(e.code===401?"Sign in again, then try once more":"Couldn't reach Google Calendar: "+googleWhy(e));if(e.code===401)signIn()}
   finally{btn.disabled=false;btn.textContent=label}
 }
 
