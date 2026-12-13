@@ -537,6 +537,17 @@
   .meals-seg{display:flex;margin:0 0 14px}
   .meals-seg button{flex:1;padding:9px 0}
   @media (max-width:360px){.tabbar button{font-size:9px;letter-spacing:-.2px}}
+
+  /* ===== Pick a night + 👎 ===== */
+  .nightpick{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .np{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:10px 14px}
+  .np-d{flex:none;width:64px;border-radius:12px;padding:8px 6px;background:var(--open,#F1F3EF);text-align:center;line-height:1.15}
+  .np-d b{display:block;font-size:15px}.np-d small{font-size:12px;color:var(--muted)}
+  .np.has .np-d{background:var(--filled);color:var(--filled-ink)}.np.has .np-d small{color:var(--filled-ink);opacity:.8}
+  .np-m{flex:1;font-weight:600}.np:not(.has) .np-m{color:var(--muted);font-weight:500}
+  .np-m small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .current .nope{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:15px;padding:0;line-height:30px;filter:grayscale(1);opacity:.65}
+  .current .nope[aria-pressed="true"]{filter:none;opacity:1;background:#FDE7E1;border-color:#EC7F63}
 </style>
 </head>
 <body>
@@ -705,6 +716,7 @@ const S={
     {id:"big",name:"Big Sunday meal",color:"#355E58",words:"roast, slow cooker, lasagna, chili, pulled pork, whole, braised, brisket",quick:[]}
   ],
   sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
+  noAuto:[],   /* 👎 dinners: never auto-picked */
   restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
   /* "Our meals": your own dinners, built from parts so the protein can be swapped night to night.
      {name:"Sheet pan", protein:"Salmon", veggies:["Potatoes","Tomatoes"], toppings:["Feta"], side:"", url:""} */
@@ -870,7 +882,7 @@ function setPlan(date,val){
 function autoPick(date){
   const rule=ruleFor(date);
   if(rule&&rule.quick.length)return{custom:{...rule.quick[0],cat:rule.cat}};
-  const pool=candidatesFor(date);if(!pool.length)return null;
+  const pool=candidatesFor(date).filter(r=>!isNope(r.name));if(!pool.length)return null;
   const fresh0=pool.filter(r=>!used(date,r.id)&&r.source!=="reel");let from=fresh0.length?fresh0:pool;
   /* never the same protein as the night before or after (salmon, then salmon) */
   const near=[-1,1].map(i=>proteinOfPlan(state.plan[key(addDays(date,i))])).filter(Boolean);
@@ -1026,14 +1038,14 @@ function renderFilters(){
 function card(r,{reel=false}={}){
   const canPlan=isDinner(r);
   const h=reel?200:[150,190,130,170][r.id%4];
-  const b=el(`<div class="pin ${reel?"reel":""}" role="button" tabindex="0" aria-pressed="${state.picks.has(r.id)}" aria-label="${esc(r.name)}${canPlan?", tap to pick":""}">
+  const b=el(`<div class="pin ${reel?"reel":""}" role="button" tabindex="0" aria-label="${esc(r.name)}${canPlan?", tap to plan it":""}">
     <div style="position:relative;--h:${h}px">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="tick">✓</span>${reel?'<span class="play"></span>':""}${isDinner(r)?heart(r.name):""}
-      ${r.url?`<a class="open" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(r.name)} in ${reel?r.platform:"Pinterest"}">↗</a>`:""}</div>
+      ${realLink(r.url)?`<a class="open" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(r.name)} in ${reel?r.platform:"Pinterest"}">↗</a>`:""}</div>
     <div class="body"><h3>${esc(r.name)}</h3>${reel?`<span class="tag">${esc(r.platform)}${r.from?`, from ${esc(r.from)}`:""}${r.added?` · ${new Date(r.added).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${isRecentReel(r)?" · new":""}</span>`:`<p>${esc(r.board||"")}${r.mins?` · ${mins(r.mins)}`:""}</p>`}</div></div>`);
   b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
   wireHeart(b,r);
   const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
-    state.picks.has(r.id)?state.picks.delete(r.id):state.picks.add(r.id);b.setAttribute("aria-pressed",state.picks.has(r.id));renderTray()};
+    pickNight({name:r.name,val:{recipe:r.id}})};
   /* Reels tab: tapping the card opens the reel (Instagram, TikTok…); picking it uses the button underneath */
   const act=reel&&r.url?()=>{const a=b.querySelector(".open");a?a.click():window.open(r.url,"_blank")}:pick;
   if(reel&&r.url)b.setAttribute("aria-label",`${r.name}, tap to watch`);
@@ -1055,7 +1067,7 @@ function renderPins(){
 $("#pinSearch").addEventListener("input",e=>{state.q=e.target.value;renderPins()});
 function renderReels(){
   const sel=$("#reelBy"),keep=sel.value;sel.innerHTML=S.members.map(m=>`<option>${esc(m)}</option>`).join("");if(S.members.includes(keep))sel.value=keep;
-  $("#reelsIntro").textContent=`Reels ${namesList(S.members)} share from your phones land here, newest first. Tap one to watch it. Tap Pick to plan it for a night.`;
+  $("#reelsIntro").textContent=`Reels ${namesList(S.members)} share from your phones land here, newest first. Tap one to watch it. Tap Pick a night to plan it.`;
   const box=$("#reels");box.innerHTML="";
   const list=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r)));
   $("#reelCount").textContent=recentReels().length||"";
@@ -1063,8 +1075,8 @@ function renderReels(){
   if(!list.length){box.innerHTML=`<p class="muted">No new reels. When he shares one, it shows up here.</p>`;return}
   list.slice().reverse().forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);const c=card(r,{reel:true});w.append(c);
     const row=el(`<div style="display:flex;gap:6px"></div>`);
-    const pk=el(`<button class="btn small" style="flex:1" aria-pressed="${state.picks.has(r.id)}">${state.picks.has(r.id)?"✓ Picked":"Pick"}</button>`);
-    pk.onclick=()=>{c._pick();const on=state.picks.has(r.id);pk.setAttribute("aria-pressed",on);pk.textContent=on?"✓ Picked":"Pick"};
+    const pk=el(`<button class="btn small" style="flex:1">Pick a night</button>`);
+    pk.onclick=()=>c._pick();
     const d=el(`<button class="btn ghost small" style="flex:1">Delete</button>`);d.onclick=()=>deleteReel(r);
     row.append(pk,d);w.append(row);box.append(w)});
 }
@@ -1072,7 +1084,7 @@ $("#pasteForm").onsubmit=e=>{e.preventDefault();const n=$("#reelName").value.tri
   const plat=/tiktok/i.test(u)?"TikTok":/facebook|fb\./i.test(u)?"Facebook":/instagram/i.test(u)?"Instagram":"Link";
   const by=$("#reelBy").value,at=new Date().toISOString();
   add(n,"reel",30,{from:by,platform:plat,url:u,added:at});state.myReels.push({name:n,url:u,platform:plat,from:by,added:at});e.target.reset();renderReels();renderHome();toast("Added to reel ideas")};
-function renderTray(){const n=state.picks.size;$("#tray").classList.toggle("show",n>0);
+function renderTray(){const n=0;state.picks.clear();$("#tray").classList.remove("show");return;   /* replaced by "Pick a night" */
   const days=visibleDays();$("#trayText").textContent=`${n} dinner${n===1?"":"s"} picked for ${state.view==="week"?"the week of "+fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})}`}
 $("#clearPicks").onclick=()=>{state.picks.clear();renderPins();renderReels();renderFavs();renderMine();renderTray()};
 $("#addPicks").onclick=()=>{
@@ -1093,6 +1105,34 @@ $("#addPicks").onclick=()=>{
   toast(picks.length?`Added ${placed}. ${picks.length} didn't fit an open night`:`Added ${placed} dinner${placed===1?"":"s"}`);if(!picks.length)switchTab("plan");
 };
 
+
+/* ================= Pick a night (tap a meal anywhere → choose which night) ================= */
+/* Example pins all point at the Pinterest profile (secret boards), so their links are hidden */
+const realLink=u=>!!u&&!/pinterest\.com\/lilfishy632\/?$/.test(u);
+function pickNight(item,more){
+  const s=$("#sheet"),today=startOfToday(),n=more?14:7;current=null;
+  s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Which night?</h2><p class="sub">Pick a night for <b>${esc(item.name)}</b>.</p>`;
+  const list=el(`<div class="nightpick"></div>`);
+  for(let i=0;i<n;i++){const d=addDays(today,i),k=key(d),m=mealOf(state.plan[k]),rule=ruleFor(d);
+    const b=el(`<button class="np ${m?"has":""}"><span class="np-d"><b>${i===0?"Tonight":d.toLocaleDateString("en-US",{weekday:"short"})}</b><small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></span>
+      <span class="np-m">${m?esc(m.name):"Open"}${rule?`<small>${esc(rule.label)}</small>`:""}</span></button>`);
+    b.onclick=async()=>{
+      if(rule&&!rule.match({name:item.name})&&!(await confirmBox(`${DAYNAMES[d.getDay()]} is ${rule.label}`,`Use ${item.name} anyway?`,"Use it anyway")))return;
+      if(m&&!(await confirmBox(`Replace ${m.name}?`,`${fmtLong(d)} already has ${m.name}.`,"Replace")))return;
+      setPlan(d,item.val);scheduleSave();closeSheet();toast(`${item.name} · ${i===0?"tonight":DAYNAMES[d.getDay()]} ✓`)};
+    list.append(b)}
+  s.append(list);
+  if(!more){const mb=el(`<button class="clear-link">Show the week after</button>`);mb.onclick=()=>pickNight(item,true);s.append(mb)}
+  finishSheet(s);$("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;
+}
+/* ================= 👎 "Don't auto-pick this again" (still pickable by hand) ================= */
+const isNope=name=>(S.noAuto||[]).some(x=>favKey(x)===favKey(name));
+const nopeBtn=name=>`<button class="nope" aria-pressed="${isNope(name)}" aria-label="${isNope(name)?"Allow auto-pick again":"Don't auto-pick this again"}: ${esc(name)}" title="Don't auto-pick this again">👎</button>`;
+function wireNope(root,name){const b=root.querySelector(".nope");if(!b)return;
+  b.onclick=e=>{e.stopPropagation();S.noAuto=S.noAuto||[];
+    if(isNope(name)){S.noAuto=S.noAuto.filter(x=>favKey(x)!==favKey(name));toast(`${name} can be auto-picked again`)}
+    else{S.noAuto.push(name);toast(`Got it. Fill empty days won't pick ${name} again`)}
+    b.setAttribute("aria-pressed",isNope(name));scheduleSave()}}
 /* ================= Day sheet ================= */
 let showAll=false,current=null;
 function openDay(d){showAll=false;current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
@@ -1131,7 +1171,8 @@ function drawSheet(){
   s.innerHTML="";
   s.append(el(m?photo(m,"hero"):`<div class="hero none"></div>`));
   s.append(el(`<div><h2 id="sheetTitle">${fmtLong(date)}</h2><p class="sub">${rule?esc(rule.label)+(rule.note?`. ${esc(rule.note.replace(/\.$/,""))}.`:""):"Any dinner you like."}</p></div>`));
-  if(m){const cur=el(`<div class="current">${heart(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${m.url?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`);
+  if(m){const cur=el(`<div class="current">${heart(m.name)}${nopeBtn(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${realLink(m.url)?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`);
+    wireNope(cur,m.name);
     const snap=p.recipe?(byId(p.recipe)||p.snap):{name:m.name,url:m.url,cats:[(p.custom&&p.custom.cat)||"other"],source:"custom"};
     wireHeart(cur,{...snap,name:m.name});s.append(cur)}
 
@@ -1290,12 +1331,12 @@ function renderMine(){
   const box=$("#mineList");if(!box)return;box.innerHTML="";
   const dl=$("#sideList");if(dl)dl.innerHTML=S.sides.map(x=>`<option value="${esc(x)}">`).join("");
   const list=rankedMine(),uses=mineUses();
-  $("#mineCount").textContent=list.length?`${list.length} meal${list.length===1?"":"s"}. Most made first. Tap Pick to plan one, or pick it right from a night.`:"";
+  $("#mineCount").textContent=list.length?`${list.length} meal${list.length===1?"":"s"}. Most made first. Tap Pick a night to plan one.`:"";
   list.forEach(o=>{const pk="mine:"+favKey(o.name),n=uses[o.name]||0;
     const c=el(`<div class="mcard"><div class="mtop"><div class="mtx"><b class="m-name">${esc(o.name)}</b><small class="m-parts">${esc(partsText(o)||"Tap Edit to add a protein, veggies or toppings")}</small><small class="m-n">${n?`Planned ${n} time${n===1?"":"s"}`:"Not planned yet"}</small></div>
-      <button class="btn small pick" aria-pressed="${state.picks.has(pk)}">${state.picks.has(pk)?"✓ Picked":"Pick"}</button></div>
+      <button class="btn small pick">Pick a night</button></div>
       <details class="medit"><summary>Edit</summary></details></div>`);
-    const pb=c.querySelector(".pick");pb.onclick=()=>{state.picks.has(pk)?state.picks.delete(pk):state.picks.add(pk);const on=state.picks.has(pk);pb.setAttribute("aria-pressed",on);pb.textContent=on?"✓ Picked":"Pick";renderTray()};
+    const pb=c.querySelector(".pick");pb.onclick=()=>{const v=mineValue(o);pickNight({name:v.custom.name,val:v})};
     const d=c.querySelector("details");d.append(mineForm(o,false));
     const del=el(`<button class="btn ghost small" style="margin-top:8px">Delete ${esc(o.name)}</button>`);
     del.onclick=async()=>{if(!(await confirmBox(`Delete ${o.name}?`,"It comes off Our meals. Nights you already planned keep it.","Delete")))return;S.myDinners.splice(S.myDinners.indexOf(o),1);state.picks.delete(pk);renderMine();renderTray();scheduleSave()};
@@ -1537,6 +1578,7 @@ const SECTIONS={
   sides:{title:"Sides",desc:"Quick picks for Add a side. Pins from your sides boards show up there too.",draw:b=>b.append(listEditor(S.sides,"e.g. Cornbread"))},
   proteins:{title:"Proteins",desc:"The proteins you can swap between on Our meals dinners. Fill empty days never puts the same protein two nights in a row.",draw:b=>b.append(listEditor(S.proteins,"e.g. Tofu"))},
   costco:{title:"Costco",desc:"The Costco run card on Home suggests next month's protein from what you planned this month. Staples always show on the list.",draw:drawCostcoSettings},
+  noauto:{title:"Not auto-picked",desc:"Dinners you gave a 👎. Fill empty days skips them, but you can still pick them yourself. Remove one with × to let it come back.",draw:b=>{S.noAuto=S.noAuto||[];b.append(listEditor(S.noAuto,"Add a dinner by name"))}},
   restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
   groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
   dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
@@ -1693,6 +1735,7 @@ function migrate(){
   S.themes.forEach((t,i)=>{delete t.tag;
     if(!t.color||OLD_COLORS.includes(t.color.toUpperCase()))t.color=({tacos:"#FE9179",pizza:"#B89D47",big:"#355E58"})[t.id]||THEME_COLORS[(i*5)%THEME_COLORS.length]});
   if(!Array.isArray(S.restaurants))S.restaurants=[];
+  if(!Array.isArray(S.noAuto))S.noAuto=[];
   if(!Array.isArray(S.myDinners))S.myDinners=[{name:"Leftovers",url:""}];
   if(!S.sectionOrder.includes("mydinners")){const i=S.sectionOrder.indexOf("restaurants");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"mydinners")}
   if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
@@ -1771,16 +1814,16 @@ function favAsPin(f){ /* a favorite that still exists as a pin uses the real pin
 function renderFavs(){
   const box=$("#favList");box.innerHTML="";
   const favs=Object.values(state.favs).sort((a,b)=>a.name.localeCompare(b.name));
-  $("#favCount").textContent=favs.length?`${favs.length} favorite${favs.length===1?"":"s"}. Tap one to pick it for this week.`:"";
+  $("#favCount").textContent=favs.length?`${favs.length} favorite${favs.length===1?"":"s"}. Tap one to plan it for a night.`:"";
   if(!favs.length){box.append(el(`<p class="empty-note">Tap the ♡ on any pin, reel or planned dinner to save it here.</p>`));return}
   favs.forEach(f=>{
     const pin=favAsPin(f),pk=pin?pin.id:"fav:"+favKey(f.name),st=madeStats(f.name);
     const color=pin?colorOfRecipe(pin):colorFor((f.cats||["other"])[0]);
-    const c=el(`<div class="pin favcard" role="button" tabindex="0" aria-pressed="${state.picks.has(pk)}" aria-label="${esc(f.name)}, tap to pick">
+    const c=el(`<div class="pin favcard" role="button" tabindex="0" aria-label="${esc(f.name)}, tap to plan it">
       <div style="position:relative;--h:120px">${photo({img:(pin&&pin.img)||f.img,color})}<span class="tick">✓</span>${heart(f.name)}</div>
       <div class="body"><h3>${esc(f.name)}</h3><p>${st.n?`Made ${st.n} time${st.n>1?"s":""} · last ${parseKey(st.last).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:"Not made yet"}</p></div></div>`);
     wireHeart(c,f,renderFavs);
-    const pick=()=>{state.picks.has(pk)?state.picks.delete(pk):state.picks.add(pk);c.setAttribute("aria-pressed",state.picks.has(pk));renderTray()};
+    const pick=()=>pickNight({name:f.name,val:pin?{recipe:pin.id}:{custom:{name:f.name,url:f.url,cat:(f.cats||["other"])[0],note:"Favorite"}}});
     c.onclick=pick;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
     box.append(c)});
 }
