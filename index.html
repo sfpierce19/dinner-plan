@@ -548,6 +548,33 @@
   .np-m small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
   .current .nope{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:15px;padding:0;line-height:30px;filter:grayscale(1);opacity:.65}
   .current .nope[aria-pressed="true"]{filter:none;opacity:1;background:#FDE7E1;border-color:#EC7F63}
+
+  .pn-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .pn-actions .btn{flex:1 1 160px;text-align:center;text-decoration:none;padding:11px 12px}
+
+  /* ===== 4-week picker, × remove, select days ===== */
+  .pn-key{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+  .pn-key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:-8px}
+  .pn-key .k-f{background:var(--filled)}.pn-key .k-o{background:var(--open,#F1F3EF);border:1px solid var(--line)}
+  .pn-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .pn-dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding-bottom:2px}
+  .pn-day{min-height:62px;border:1.5px solid transparent;border-radius:10px;background:var(--open,#F1F3EF);padding:0;display:flex;flex-direction:column;overflow:hidden;text-align:left}
+  .pn-day .pn-n{display:block;font-weight:700;font-size:12.5px;padding:3px 5px;line-height:1.1}
+  .pn-day .pn-mo{display:block;font-size:9.5px;font-weight:600;opacity:.8}
+  .pn-day .pn-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:10px;line-height:1.15;padding:2px 4px 4px;color:var(--muted);overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto}
+  .pn-day:not(.has) .pn-t{font-size:9.5px;letter-spacing:-.2px}
+  .pn-day.has{background:#fff;border-color:#E0E7E2}.pn-day.has .pn-n{background:var(--filled);color:var(--filled-ink)}.pn-day.has .pn-t{color:var(--ink);font-weight:600}
+  .pn-day.past{opacity:.35}.pn-day.today{border-color:var(--coral)}
+  .meal .clr{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:var(--card);color:var(--muted);font-size:18px;line-height:28px;text-align:center;z-index:2}
+  .meal.past .clr{display:none}
+  .plan-tools{display:flex;gap:8px}.plan-tools .btn{flex:1}
+  .meal.chosen,.day.chosen{outline:3px solid var(--coral);outline-offset:1px}
+  .selbar{position:fixed;left:0;right:0;bottom:calc(50px + env(safe-area-inset-bottom));z-index:9;background:var(--ink);color:#fff;padding:10px 12px;border-radius:18px 18px 0 0}
+  .selbar .sb-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  .selbar .sb-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .selbar .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}.selbar .btn.solid{background:#fff;color:var(--ink);border-color:#fff}
+  .selbar .btn:disabled{opacity:.4}
+  .toast .undo{border:0;background:transparent;color:#FFD3C6;font-weight:700;margin-left:8px;padding:0}
 </style>
 </head>
 <body>
@@ -627,7 +654,7 @@
         <button class="btn solid" id="autofill">Fill empty days</button>
         <button class="btn" id="sendSkylight">Send to Skylight</button>
       </div>
-      <button class="btn ghost grocery-btn" id="groceryBtn">Grocery list</button>
+      <div class="plan-tools"><button class="btn ghost grocery-btn" id="groceryBtn">Grocery list</button><button class="btn ghost grocery-btn" id="selectBtn">Select days</button></div>
       <div id="holding" hidden></div>
       <div class="cols" id="cols"><span>Night</span><span>Dinner</span></div>
       <div id="calendar"></div>
@@ -921,7 +948,7 @@ function mealCard(d){
   if(p.dessert)rows.push("Dessert: "+p.dessert.name);
   if(p.prep&&p.prep.length&&d.getDay()===S.prepDay)rows.push(`Meal prep: ${p.prep.length} task${p.prep.length>1?"s":""}`);
   /* filled nights: white card, check mark and the pin photo (no color fill) */
-  return el(`<button class="meal filled ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: ${esc(m.name)}">${m.img?photo(m):""}
+  return el(`<button class="meal filled ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: ${esc(m.name)}">${m.img?photo(m):""}<span class="clr" role="button" tabindex="0" aria-label="Remove ${esc(m.name)}">×</span>
     <h3>${esc(m.name)}</h3><div class="ch">${esc(rule?rule.label:m.src)}</div>
     ${rows.map(t=>`<div class="rw">${esc(t)}</div>`).join("")}</button>`);
 }
@@ -948,6 +975,8 @@ function renderPlan(){
       const c=mealCard(d),k=key(d);if(d<startOfToday())c.classList.add("past");
       c.onclick=()=>{if(Date.now()-justDragged<400)return;if(state.placing){afterMove(placeHeld(state.placing,k));return}state.sel=d;openDay(d)};
       if(state.plan[k]&&mealOf(state.plan[k]))wireDrag(c,()=>({type:"day",k}));   /* hold and drag to move it */
+      const x=c.querySelector(".clr");if(x){const go=e=>{e.stopPropagation();e.preventDefault();removeNight(k)};x.onclick=go;x.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")go(e)}}
+      if(state.selecting){c.classList.toggle("chosen",state.selDays.has(k));c.onclick=()=>toggleSel(d)}
       tl.append(c)});
     cal.append(tl);
   }else{
@@ -967,7 +996,9 @@ function renderPlan(){
       }else{b.classList.add("empty");b.innerHTML=`<div class="in"><span class="top"><span class="num">${d.getDate()}</span></span>${tag}</div>`;b.setAttribute("aria-label",`${fmtLong(d)}: no dinner yet`)}
       if(d<startOfToday())b.classList.add("past");
       if(sameDay(d,today))b.classList.add("is-today");
-      b.onclick=()=>{if(state.placing){afterMove(placeHeld(state.placing,key(d)));return}state.sel=d;openDay(d)};g.append(b);
+      b.onclick=()=>{if(state.placing){afterMove(placeHeld(state.placing,key(d)));return}state.sel=d;openDay(d)};
+      if(state.selecting){b.classList.toggle("chosen",state.selDays.has(key(d)));b.onclick=()=>toggleSel(d)}
+      g.append(b);
     });
   }
   renderHolding();
@@ -1045,7 +1076,7 @@ function card(r,{reel=false}={}){
   b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
   wireHeart(b,r);
   const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
-    pickNight({name:r.name,val:{recipe:r.id}})};
+    pickNight({name:r.name,val:{recipe:r.id},img:r.img,color:colorOfRecipe(r),url:r.url,reel:r.source==="reel",platform:r.platform,src:r.source==="reel"?`${r.platform} reel${r.from?`, from ${r.from}`:""}`:[r.board,r.mins?mins(r.mins):""].filter(Boolean).join(" · ")})};
   /* Reels tab: tapping the card opens the reel (Instagram, TikTok…); picking it uses the button underneath */
   const act=reel&&r.url?()=>{const a=b.querySelector(".open");a?a.click():window.open(r.url,"_blank")}:pick;
   if(reel&&r.url)b.setAttribute("aria-label",`${r.name}, tap to watch`);
@@ -1111,18 +1142,33 @@ $("#addPicks").onclick=()=>{
 const realLink=u=>!!u&&!/pinterest\.com\/lilfishy632\/?$/.test(u);
 function pickNight(item,more){
   const s=$("#sheet"),today=startOfToday(),n=more?14:7;current=null;
-  s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Which night?</h2><p class="sub">Pick a night for <b>${esc(item.name)}</b>.</p>`;
-  const list=el(`<div class="nightpick"></div>`);
-  for(let i=0;i<n;i++){const d=addDays(today,i),k=key(d),m=mealOf(state.plan[k]),rule=ruleFor(d);
-    const b=el(`<button class="np ${m?"has":""}"><span class="np-d"><b>${i===0?"Tonight":d.toLocaleDateString("en-US",{weekday:"short"})}</b><small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></span>
-      <span class="np-m">${m?esc(m.name):"Open"}${rule?`<small>${esc(rule.label)}</small>`:""}</span></button>`);
-    b.onclick=async()=>{
+  /* top: the meal's photo, a way to see the recipe, and "save for later" */
+  const link=realLink(item.url)?item.url:item.reel?"":`https://www.pinterest.com/search/pins/?q=${encodeURIComponent(item.name)}`;
+  const linkLabel=item.reel?`Watch on ${item.platform||"Instagram"} ↗`:"See recipe ↗";
+  s.innerHTML="";
+  s.append(el(photo({img:item.img||"",color:item.color||CAT.other.color},"hero")));
+  s.append(el(`<div><h2 id="sheetTitle">${esc(item.name)}</h2>${item.src?`<p class="sub" style="margin-bottom:10px">${esc(item.src)}</p>`:""}</div>`));
+  const top=el(`<div class="pn-actions">${link?`<a class="btn solid" href="${esc(link)}" target="_blank" rel="noopener">${esc(linkLabel)}</a>`:""}<button class="btn ghost" id="pnLater">Add to upcoming rotation</button></div>`);
+  s.append(top);
+  top.querySelector("#pnLater").onclick=()=>{
+    if(state.holding.some(h=>favKey(h.name)===favKey(item.name))){toast(`${item.name} is already in the upcoming rotation`);return}
+    state.holding.push({id:"h"+Date.now().toString(36)+(holdSeq++),name:item.name,val:item.val,from:null,later:true});
+    scheduleSave();closeSheet();toast(`Added. ${item.name} goes in the next time you tap Fill empty days`)};
+  s.append(el(`<h3 style="margin-top:18px">Or pick a night</h3>`));
+  s.append(el(`<p class="pn-key"><i class="k-f"></i>Planned <i class="k-o"></i>Open</p>`));
+  /* next 4 weeks as a little calendar: tap a night to put it there */
+  const g=el(`<div class="pn-grid"></div>`);
+  ["S","M","T","W","T","F","S"].forEach(x=>g.append(el(`<div class="pn-dow">${x}</div>`)));
+  const start=weekStartOf(today);
+  for(let i=0;i<28;i++){const d=addDays(start,i),k=key(d),m=mealOf(state.plan[k]),rule=ruleFor(d),past=d<today;
+    const mo=(i===0||d.getDate()===1)?`<small class="pn-mo">${d.toLocaleDateString("en-US",{month:"short"})}</small>`:"";
+    const b=el(`<button class="pn-day ${m?"has":""} ${past?"past":""} ${sameDay(d,today)?"today":""}" ${past?"disabled":""} aria-label="${fmtLong(d)}: ${m?esc(m.name):"open"}"><span class="pn-n">${mo}${d.getDate()}</span><span class="pn-t">${m?esc(m.name):rule?esc(rule.label):""}</span></button>`);
+    if(!past)b.onclick=async()=>{
       if(rule&&!rule.match({name:item.name})&&!(await confirmBox(`${DAYNAMES[d.getDay()]} is ${rule.label}`,`Use ${item.name} anyway?`,"Use it anyway")))return;
       if(m&&!(await confirmBox(`Replace ${m.name}?`,`${fmtLong(d)} already has ${m.name}.`,"Replace")))return;
-      setPlan(d,item.val);scheduleSave();closeSheet();toast(`${item.name} · ${i===0?"tonight":DAYNAMES[d.getDay()]} ✓`)};
-    list.append(b)}
-  s.append(list);
-  if(!more){const mb=el(`<button class="clear-link">Show the week after</button>`);mb.onclick=()=>pickNight(item,true);s.append(mb)}
+      setPlan(d,item.val);scheduleSave();closeSheet();toast(`${item.name} · ${sameDay(d,today)?"tonight":fmtLong(d)} ✓`)};
+    g.append(b)}
+  s.append(g);
   finishSheet(s);$("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;
 }
 /* ================= 👎 "Don't auto-pick this again" (still pickable by hand) ================= */
@@ -1133,6 +1179,35 @@ function wireNope(root,name){const b=root.querySelector(".nope");if(!b)return;
     if(isNope(name)){S.noAuto=S.noAuto.filter(x=>favKey(x)!==favKey(name));toast(`${name} can be auto-picked again`)}
     else{S.noAuto.push(name);toast(`Got it. Fill empty days won't pick ${name} again`)}
     b.setAttribute("aria-pressed",isNope(name));scheduleSave()}}
+
+/* ================= Remove one night (× on a week card), with Undo ================= */
+function toastUndo(msg,undo){const t=$("#toast");t.innerHTML=`${esc(msg)} <button class="undo">Undo</button>`;t.classList.add("show");
+  t.querySelector(".undo").onclick=()=>{undo();t.classList.remove("show")};clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove("show");t.textContent=""},5000)}
+function removeNight(k){const old=JSON.parse(J(state.plan[k]||null));if(!old)return;const name=(mealOf(old)||{}).name||"Dinner";
+  clearMeal(k);afterMove("");toastUndo(`Removed ${name}`,()=>{state.plan[k]=old;afterMove("")})}
+/* ================= Select several days → Out of town, Eating out, write in, or clear ================= */
+state.selecting=false;state.selDays=new Set();
+const selBar=el(`<div class="selbar" id="selbar" hidden><div class="sb-in"><b id="selCount">Tap the days</b>
+  <div class="sb-btns"><button class="btn small" data-a="away">Out of town</button><button class="btn small" data-a="out">Eating out</button><button class="btn small" data-a="write">Write in…</button><button class="btn small" data-a="clear">Clear</button><button class="btn small solid" data-a="done">Done</button></div></div></div>`);
+document.body.append(selBar);
+function enterSelect(){state.selecting=true;state.selDays=new Set();state.placing=null;$("#selbar").hidden=false;$("#selectBtn").textContent="Cancel selecting";updSel();renderPlan()}
+function exitSelect(){state.selecting=false;state.selDays.clear();$("#selbar").hidden=true;$("#selectBtn").textContent="Select days";renderPlan()}
+function toggleSel(d){if(d<startOfToday()){toast("That day already passed");return}const k=key(d);state.selDays.has(k)?state.selDays.delete(k):state.selDays.add(k);updSel();renderPlan()}
+function updSel(){const n=state.selDays.size;$("#selCount").textContent=n?`${n} day${n===1?"":"s"} selected`:"Tap the days";
+  $("#selbar").querySelectorAll('[data-a]:not([data-a="done"])').forEach(b=>b.disabled=!n)}
+$("#selectBtn").onclick=()=>state.selecting?exitSelect():enterSelect();
+$("#selbar").onclick=async e=>{const a=e.target.closest("[data-a]");if(!a)return;const act=a.dataset.a;
+  if(act==="done"){exitSelect();return}
+  const ks=[...state.selDays].sort();if(!ks.length)return;
+  let val=null,label="";
+  if(act==="away"){val={custom:{name:"Out of town",cat:"away",note:"Away"}};label="Out of town"}
+  else if(act==="out"){val={custom:{name:"Eating out",cat:"out",note:"Eating out"}};label="Eating out"}
+  else if(act==="write"){const t=(prompt("What should these days say? (e.g. Grandma's house)","")||"").trim();if(!t)return;val={custom:{name:t,cat:"away",note:"Written in"}};label=t}
+  else if(act==="clear"){if(!(await confirmBox(`Clear ${ks.length} day${ks.length===1?"":"s"}?`,"Their dinners come off the plan.","Clear")))return}
+  const before=ks.map(k=>[k,JSON.parse(J(state.plan[k]||null))]);
+  ks.forEach(k=>{if(val)putMeal(k,val);else clearMeal(k)});
+  exitSelect();scheduleSave();renderHome();
+  toastUndo(val?`${label} on ${ks.length} day${ks.length===1?"":"s"}`:`Cleared ${ks.length} day${ks.length===1?"":"s"}`,()=>{before.forEach(([k,v])=>{if(v)state.plan[k]=v;else delete state.plan[k]});afterMove("")})};
 /* ================= Day sheet ================= */
 let showAll=false,current=null;
 function openDay(d){showAll=false;current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
@@ -1336,7 +1411,7 @@ function renderMine(){
     const c=el(`<div class="mcard"><div class="mtop"><div class="mtx"><b class="m-name">${esc(o.name)}</b><small class="m-parts">${esc(partsText(o)||"Tap Edit to add a protein, veggies or toppings")}</small><small class="m-n">${n?`Planned ${n} time${n===1?"":"s"}`:"Not planned yet"}</small></div>
       <button class="btn small pick">Pick a night</button></div>
       <details class="medit"><summary>Edit</summary></details></div>`);
-    const pb=c.querySelector(".pick");pb.onclick=()=>{const v=mineValue(o);pickNight({name:v.custom.name,val:v})};
+    const pb=c.querySelector(".pick");pb.onclick=()=>{const v=mineValue(o);pickNight({name:v.custom.name,val:v,url:o.url||"",src:partsText(o)||"Our meal",ours:true})};
     const d=c.querySelector("details");d.append(mineForm(o,false));
     const del=el(`<button class="btn ghost small" style="margin-top:8px">Delete ${esc(o.name)}</button>`);
     del.onclick=async()=>{if(!(await confirmBox(`Delete ${o.name}?`,"It comes off Our meals. Nights you already planned keep it.","Delete")))return;S.myDinners.splice(S.myDinners.indexOf(o),1);state.picks.delete(pk);renderMine();renderTray();scheduleSave()};
@@ -1482,7 +1557,7 @@ function basicsFor(p,m){
     [...(c.veggies||[]),...(c.toppings||[])].forEach(i=>{const x=i.toLowerCase();if(!out.includes(x))out.push(x)});
     return out;
   }
-  if(p&&p.custom&&p.custom.cat==="out")return[];
+  if(p&&p.custom&&["out","away"].includes(p.custom.cat))return[];
   return nameBasics(m.name);
 }
 
@@ -1496,7 +1571,7 @@ function costcoInfo(now=new Date()){
   const basis=new Date(target.getFullYear(),target.getMonth()-1,1);
   const bDays=new Date(basis.getFullYear(),basis.getMonth()+1,0).getDate(),tDays=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();
   const planned=Array.from({length:bDays},(_,i)=>state.plan[key(new Date(basis.getFullYear(),basis.getMonth(),i+1))]).filter(p=>p&&mealOf(p));
-  const home=planned.filter(p=>!(p.custom&&p.custom.cat==="out"));
+  const home=planned.filter(p=>!(p.custom&&["out","away"].includes(p.custom.cat)));
   const scale=planned.length>=10?tDays/planned.length:1;   /* a partly planned month is scaled up to a whole one */
   const counts={},extra={};
   home.forEach(p=>{const k=proteinOfPlan(p);if(k)counts[k]=(counts[k]||0)+1;
@@ -1823,7 +1898,7 @@ function renderFavs(){
       <div style="position:relative;--h:120px">${photo({img:(pin&&pin.img)||f.img,color})}<span class="tick">✓</span>${heart(f.name)}</div>
       <div class="body"><h3>${esc(f.name)}</h3><p>${st.n?`Made ${st.n} time${st.n>1?"s":""} · last ${parseKey(st.last).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:"Not made yet"}</p></div></div>`);
     wireHeart(c,f,renderFavs);
-    const pick=()=>pickNight({name:f.name,val:pin?{recipe:pin.id}:{custom:{name:f.name,url:f.url,cat:(f.cats||["other"])[0],note:"Favorite"}}});
+    const pick=()=>pickNight({name:f.name,val:pin?{recipe:pin.id}:{custom:{name:f.name,url:f.url,cat:(f.cats||["other"])[0],note:"Favorite"}},img:(pin&&pin.img)||f.img,color,url:(pin&&pin.url)||f.url,src:"Favorite"});
     c.onclick=pick;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
     box.append(c)});
 }
@@ -1904,7 +1979,7 @@ async function openGrocery(){
   const g=state.grocery[gk];
   const s=$("#sheet");s.innerHTML=`<div class="hero none"></div><h2 id="sheetTitle">Grocery list</h2><p class="sub">${state.view==="week"?fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})} · gathering ingredients…</p>`;
   finishSheet(s);$("#scrim").classList.add("show");s.classList.add("show");s.scrollTop=0;current=null;
-  const meals=days.map(d=>({d,p:state.plan[key(d)]})).filter(x=>x.p&&!(x.p.custom&&x.p.custom.cat==="out")).map(x=>({...x,m:mealOf(x.p)})).filter(x=>x.m);   /* nights out need no groceries */
+  const meals=days.map(d=>({d,p:state.plan[key(d)]})).filter(x=>x.p&&!(x.p.custom&&["out","away"].includes(x.p.custom.cat))).map(x=>({...x,m:mealOf(x.p)})).filter(x=>x.m);   /* nights out need no groceries */
   const results=await Promise.all(meals.map(async x=>({...x,lines:await ingredientsFor(x.m)})));
   const items={},missing=[];missing.guessed=[];
   results.forEach(({m,d,p,lines})=>{
@@ -1988,7 +2063,17 @@ function refresh(){renderPlan();renderHome()}
 /* Only today and later get filled; past nights are left alone */
 const startOfToday=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const openDays=()=>visibleDays().filter(d=>d>=startOfToday());
-$("#autofill").onclick=()=>{let n=0;openDays().forEach(d=>{if(state.plan[key(d)])return;const v=autoPick(d);if(v){setPlan(d,v);n++}});refresh();toast(n?`Filled ${n} night${n===1?"":"s"}. Tap any night to swap.`:openDays().length?"Every night already has a dinner":"These days are already past")};
+$("#autofill").onclick=()=>{let n=0,used=0;
+  openDays().forEach(d=>{if(state.plan[key(d)])return;
+    /* meals saved for the next fill (and anything in Needs a day) go in first, on a night they fit */
+    const rule=ruleFor(d),fits=h=>rule?rule.match({name:h.name}):!usedThemes().some(t=>themeMatch(t,{name:h.name}));
+    const near=[-1,1].map(i=>proteinOfPlan(state.plan[key(addDays(d,i))])).filter(Boolean);
+    let i=state.holding.findIndex(h=>fits(h)&&!near.some(x=>sameProteinFamily(x,proteinKey(h.name))));
+    if(i<0)i=state.holding.findIndex(fits);
+    if(i>-1){const h=state.holding.splice(i,1)[0];putMeal(key(d),h.val);n++;used++;return}
+    const v=autoPick(d);if(v){setPlan(d,v);n++}});
+  refresh();scheduleSave();
+  toast(n?`Filled ${n} night${n===1?"":"s"}${used?`, including ${used} from your upcoming rotation`:""}. Tap any night to swap.`:openDays().length?"Every night already has a dinner":"These days are already past")};
 $("#clearMonth").onclick=async()=>{
   const week=state.view==="week",days=visibleDays(),ks=days.map(key).filter(k=>state.plan[k]);
   const what=week?`the week of ${fmtRange(days[0],days[6])}`:state.cursor.toLocaleDateString("en-US",{month:"long"});
@@ -2027,6 +2112,7 @@ function downloadIcs(){
 
 const TABS=["home","plan","pinterest","mine","reels","settings"];
 function switchTab(t){
+  if(t!=="plan"&&state.selecting)exitSelect();
   if(t==="favs"){store.set("mealsView","favs");t="mine"}   /* anything that used to open Favorites opens Meals → Favorites */
   document.querySelectorAll(".tabbar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
   TABS.forEach(x=>$("#tab-"+x).hidden=x!==t);
