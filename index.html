@@ -765,6 +765,7 @@ const S={
   sides:["Garlic bread","White rice","Roasted potatoes","Mac and cheese","Dinner rolls"],
   dessertDays:[5,6,0], /* Fri, Sat, Sun */
   pantry:["Salt","Black pepper","Salt and pepper","Olive oil","Vegetable oil","Water","Sugar","Flour"],
+  pinConnector:"",   /* link to the free Google "Pinterest connector" script. Kept in the private plan sheet, never in this public page */
   recipeReader:"https://script.google.com/macros/s/AKfycbz76WaUAjZIJLGR1k1jcux_DfFxoxlNkySqX_xevgG-hDp-iBNsZeGI6umC3snVV2gzKA/exec"   /* link to the free Google "recipe reader" that pulls ingredients from recipe pages */
 };
 
@@ -820,7 +821,7 @@ const sameProteinFamily=(a,b)=>!!a&&!!b&&(a===b||(["beef","steak"].includes(a)&&
    Each pin carries `img`: the photo URL Pinterest returns. The preview can't load
    web images, so it shows a stand-in plate in the pin's colour instead. */
 let uid=0;const ALL=[];
-function add(name,source,mins,extra={}){const cats=extra.cats||classify(name);const r={id:++uid,name,source,mins,cats,img:extra.img||"",board:extra.board||({pin:"yummy",sidepin:"bread recipes",sweetpin:"sugar n sweet"}[source]||""),url:extra.url||"https://www.pinterest.com/lilfishy632/",from:extra.from,platform:extra.platform,sample:!!extra.sample,added:extra.added||"",fromSheet:!!extra.fromSheet};ALL.push(r);return r}
+function add(name,source,mins,extra={}){const cats=extra.cats||classify(name);const r={id:extra.id||++uid,name,source,mins,cats,img:extra.img||"",board:extra.board||({pin:"yummy",sidepin:"bread recipes",sweetpin:"sugar n sweet"}[source]||""),url:extra.url||"https://www.pinterest.com/lilfishy632/",from:extra.from,platform:extra.platform,sample:!!extra.sample,added:extra.added||"",fromSheet:!!extra.fromSheet};ALL.push(r);return r}
 [["Creamy Tuscan shrimp pasta",30],["Baked ziti with sausage",45],["Lemon garlic orzo with chicken",25],["Chicken alfredo",30],
  ["Spaghetti and turkey meatballs",40],["Pesto gnocchi with peas",20],["Garlic butter shrimp and rice",25],["Shrimp fried rice",20],
  ["Cajun shrimp sheet pan",30],["Honey garlic shrimp bowls",25],["Beef and broccoli",30],["Sausage and peppers sheet pan",35],
@@ -883,7 +884,7 @@ const colorOfRecipe=r=>CAT[primaryCat(r.cats)].color;
 /* A night holds a pin/reel id or a written-in meal; extras hold {name,id?} */
 function mealOf(p){
   if(!p)return null;
-  if(p.recipe){const r=byId(p.recipe)||p.snap;if(!r)return null;return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
+  if(p.recipe){let r=byId(p.recipe);if(!r||(p.snap&&p.snap.name&&r.name!==p.snap.name))r=p.snap;if(!r)return null;   /* the pin may be gone or renumbered: the saved copy wins */return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
   if(p.custom){const c=p.custom;return{name:c.name,url:c.url||"",img:"",color:colorFor(c.cat||"other"),src:c.note||"Written in"}}
   return null;
 }
@@ -1068,7 +1069,8 @@ function renderFilters(){
 }
 function card(r,{reel=false}={}){
   const canPlan=isDinner(r);
-  const h=reel?200:[150,190,130,170][r.id%4];
+  const n=typeof r.id==="number"?r.id:[...String(r.id)].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const h=reel?200:[150,190,130,170][n%4];
   const b=el(`<div class="pin ${reel?"reel":""}" role="button" tabindex="0" aria-label="${esc(r.name)}${canPlan?", tap to plan it":""}">
     <div style="position:relative;--h:${h}px">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="tick">✓</span>${reel?'<span class="play"></span>':""}${isDinner(r)?heart(r.name):""}
       ${realLink(r.url)?`<a class="open" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(r.name)} in ${reel?r.platform:"Pinterest"}">↗</a>`:""}</div>
@@ -1085,6 +1087,7 @@ function card(r,{reel=false}={}){
   return b;
 }
 function renderPins(){
+  $("#pinNote").textContent=pinsLive()?"Your real boards, straight from Pinterest. Tap a pin to plan it.":"Example pins for now. Connect Pinterest in Settings (gear on Home) to see yours.";
   const q=state.q.trim().toLowerCase();
   let list=boardPins();
   if(state.board!=="all")list=list.filter(r=>r.board===state.board);
@@ -1136,6 +1139,94 @@ $("#addPicks").onclick=()=>{
   toast(picks.length?`Added ${placed}. ${picks.length} didn't fit an open night`:`Added ${placed} dinner${placed===1?"":"s"}`);if(!picks.length)switchTab("plan");
 };
 
+
+/* ================= Real pins from Pinterest =================
+   Pinterest won't give a sign-in to a public web page (it needs the app's secret), so a small free
+   Google script (pinterest-connector.gs) holds the secret + sign-in and hands the app the pins.
+   Its link lives in Settings (S.pinConnector), which syncs to the other phone through the private sheet. */
+const PIN_APP_ID="1653534";
+const PIN_SCOPES="boards:read,boards:read_secret,pins:read,pins:read_secret";
+const PIN_SOURCE={dinners:"pin",veggies:"pin",sides:"sidepin",desserts:"sweetpin"};
+const PIN_REFRESH=3*3600*1000;   /* look for new pins every 3 hours (or tap Refresh pins) */
+let pinStatus="";
+const pinsLive=()=>!!store.get("pins",null);
+function cleanPinTitle(t){
+  let s=String(t||"").replace(/\s+/g," ").trim();
+  const cut=s.replace(/\s+[|–—-]\s+[^|–—]{2,40}$/,"").trim();   /* "Cajun shrimp pasta - Budget Bytes" → "Cajun shrimp pasta" */
+  if(cut.length>=4)s=cut;
+  return s.replace(/\s+recipe$/i,"").replace(/[!.]+$/,"").trim().slice(0,90);
+}
+function pinName(p){
+  const t=cleanPinTitle(p.t);if(t)return t;
+  const d=String(p.d||"").split(/[.!?\n]/)[0].trim();if(d)return d.slice(0,70);
+  return`Pin from ${p.b}`;
+}
+/* Swap the example pins for the real ones */
+function applyPins(list){
+  for(let i=ALL.length-1;i>=0;i--)if(["pin","sidepin","sweetpin"].includes(ALL[i].source))ALL.splice(i,1);
+  let n=0;
+  (list||[]).forEach(p=>{
+    const b=S.boardList.find(x=>x.name.trim().toLowerCase()===String(p.b||"").trim().toLowerCase());if(!b)return;
+    const name=pinName(p);
+    let cats=b.use==="veggies"?["veggie"]:b.use==="sides"?["side"]:b.use==="desserts"?["sweet"]:classify(name);
+    if(b.use==="dinners"&&cats[0]==="other"&&p.d){const c=classify(p.d);if(c.some(x=>DINNER_CATS.includes(x)))cats=c}
+    add(name,PIN_SOURCE[b.use]||"pin",0,{id:"pin:"+p.id,cats,img:p.i||"",board:b.name,url:p.l||`https://www.pinterest.com/pin/${p.id}/`});n++});
+  return n;
+}
+function applyCachedPins(){const c=store.get("pins",null);if(c&&Array.isArray(c.pins)){const n=applyPins(c.pins);pinStatus=`connected ✓ ${n} pin${n===1?"":"s"} · updated ${new Date(c.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`}}
+async function pinCall(params){
+  const u=(S.pinConnector||"").trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u))throw new Error("Paste the Pinterest connector link in Settings first");
+  let j;try{const r=await fetch(`${u}?${new URLSearchParams(params)}`);j=await r.json()}
+  catch(e){throw new Error("Couldn't reach the Pinterest connector. Check the link, and that it's deployed for Anyone.")}
+  if(j.error)throw new Error(j.error);
+  return j;
+}
+let pinLoading=null;
+function loadPins(force){
+  if(!S.pinConnector)return Promise.resolve(0);
+  const c=store.get("pins",null);
+  if(!force&&c&&Date.now()-c.at<PIN_REFRESH)return Promise.resolve(0);
+  if(pinLoading)return pinLoading;
+  pinLoading=(async()=>{
+    try{
+      const j=await pinCall({action:"pins",boards:S.boardList.map(b=>b.name).join("|")});
+      const at=Date.now();store.set("pins",{at,pins:j.pins||[]});
+      const n=applyPins(j.pins||[]);
+      const found=(j.boards||[]).map(b=>b.name.toLowerCase()),missing=S.boardList.filter(b=>!found.includes(b.name.trim().toLowerCase())).map(b=>b.name);
+      pinStatus=`connected ✓ ${n} pin${n===1?"":"s"} · updated ${new Date(at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${missing.length?` · couldn't find ${missing.map(m=>`"${m}"`).join(", ")} (check the spelling)`:""}`;
+      renderBoards();renderPins();renderHome();if($("#tab-settings")&&!$("#tab-settings").hidden)renderSettings();
+      return n;
+    }catch(e){pinStatus="not working: "+e.message;if($("#tab-settings")&&!$("#tab-settings").hidden)renderSettings();throw e}
+    finally{pinLoading=null}
+  })();
+  return pinLoading;
+}
+function connectPinterest(){
+  if(!/^https:\/\/script\.google\.com\//.test((S.pinConnector||"").trim())){toast("Paste the Pinterest connector link first");return}
+  if(!onAppSite()){toast("Connect from the real app (sfpierce19.github.io/dinner-plan)");return}
+  scheduleSave();   /* keep the connector link through the trip to Pinterest */
+  const st="p"+Math.random().toString(36).slice(2);store.set("pinState",st);
+  const p=new URLSearchParams({client_id:PIN_APP_ID,redirect_uri:APP_URL,response_type:"code",scope:PIN_SCOPES,state:st});
+  location.href="https://www.pinterest.com/oauth/?"+p;
+}
+/* Back from Pinterest: ?code=…&state=p… (Google's sign-in comes back in the # part instead) */
+function readPinRedirect(){
+  const q=new URLSearchParams(location.search),st=q.get("state")||"";
+  if(!st.startsWith("p")||!(q.has("code")||q.has("error")))return null;
+  const code=q.get("code"),err=q.get("error");
+  ["code","state","error","error_description"].forEach(k=>q.delete(k));
+  history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash);
+  if(st!==store.get("pinState",""))return{error:"The Pinterest check didn't match. Try Connect Pinterest again."};
+  store.del("pinState");
+  if(err||!code)return{error:"Pinterest sign-in was cancelled or didn't finish. Try Connect Pinterest again."};
+  return{code};
+}
+async function finishPinterest(code){
+  try{const j=await pinCall({action:"connect",code});
+    toast(`Pinterest connected${j.user?` (@${j.user})`:""}. Getting your pins…`);
+    const n=await loadPins(true);toast(`${n} pins from your boards are in`);}
+  catch(e){noticeBox("Pinterest didn't connect",e.message,`Connector: ${S.pinConnector?"set":"missing"}`)}
+}
 
 /* ================= Pick a night (tap a meal anywhere → choose which night) ================= */
 /* Example pins all point at the Pinterest profile (secret boards), so their links are hidden */
@@ -1657,7 +1748,7 @@ const SECTIONS={
   restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
   groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
   dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
-  boards:{title:"Pinterest boards",desc:"Add any board and say what it's for. Your boards stay secret; the app only reads them.",draw:drawBoards},
+  boards:{title:"Pinterest",desc:"Connect once and the app shows your real pins. Add any board below and say what it's for (names must match Pinterest). Your boards stay secret; the app only reads them.",draw:drawBoards},
   family:{title:"Family",desc:"",draw:b=>{b.append(textField("Family name",S,"family",renderHome));
     b.append(el(`<label style="display:block;margin-top:6px;font-size:13px;font-weight:700">People who share reel ideas</label>`));b.append(listEditor(S.members,"Add a name",()=>{renderReels();renderHome()}))}},
   google:{title:"Google",desc:"Signing in saves your plan to a Google Sheet so every phone sees the same plan, and lets Send to Skylight add dinners to your calendar.",draw:drawGoogle}
@@ -1750,16 +1841,27 @@ function drawDessert(box){
 }
 const BOARD_USES=[["dinners","Dinners"],["veggies","Veggies"],["sides","Sides"],["desserts","Desserts"]];
 function drawBoards(box){
+  /* Connection to Pinterest (through the free Google script) */
+  const pc=el(`<div class="field"></div>`);
+  pc.append(textField("Pinterest connector link (from pinterest-connector-setup.md)",S,"pinConnector"));
+  const row=el(`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>`);
+  const cb=el(`<button class="btn ${pinsLive()?"ghost":"solid"} small">${pinsLive()?"Reconnect Pinterest":"Connect Pinterest"}</button>`);cb.onclick=connectPinterest;row.append(cb);
+  if(S.pinConnector){const rb=el(`<button class="btn ghost small">Refresh pins</button>`);
+    rb.onclick=async()=>{rb.disabled=true;rb.textContent="Getting pins…";try{const n=await loadPins(true);toast(`${n} pins from your boards`)}catch(e){toast(e.message)}finally{rb.disabled=false;rb.textContent="Refresh pins"}};row.append(rb)}
+  pc.append(row);
+  pc.append(el(`<p class="muted" style="margin:8px 0 0">${pinStatus?`Pinterest: ${esc(pinStatus)}`:S.pinConnector?"Pinterest: not connected yet. Tap Connect Pinterest and allow access.":"Showing example pins until Pinterest is connected."}</p>`));
+  box.append(pc);
   const list=el(`<div class="list"></div>`);
   S.boardList.forEach((b,i)=>{
     const li=el(`<div class="li"><input aria-label="Board name" value="${esc(b.name)}" style="flex:1"><select aria-label="${esc(b.name)} is for">${BOARD_USES.map(([v,l])=>`<option value="${v}" ${b.use===v?"selected":""}>${l}</option>`).join("")}</select><button class="rm" aria-label="Remove ${esc(b.name)}">×</button></div>`);
     li.querySelector("input").oninput=e=>{b.name=e.target.value;renderPins()};
-    li.querySelector("select").onchange=e=>{b.use=e.target.value;renderPins()};
+    li.querySelector("select").onchange=e=>{b.use=e.target.value;applyCachedPins();renderBoards();renderPins()};
+    li.querySelector("input").onchange=()=>{if(pinsLive())loadPins(true).catch(()=>{})};   /* renamed: fetch that board */
     li.querySelector(".rm").before(el(orderBtns(i,S.boardList.length,b.name)));wireOrder(li,S.boardList,i,()=>{renderSettings();renderPins()},list);
-    li.querySelector(".rm").onclick=()=>{S.boardList.splice(i,1);renderSettings();renderPins()};
+    li.querySelector(".rm").onclick=()=>{S.boardList.splice(i,1);if(pinsLive())applyCachedPins();renderSettings();renderBoards();renderPins()};
     list.append(li)});
   const a=el(`<div class="addrow"><input placeholder="Board name exactly as on Pinterest" aria-label="New board name"><select aria-label="New board is for">${BOARD_USES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select><button class="btn small">Add board</button></div>`);
-  a.querySelector("button").onclick=()=>{const n=a.querySelector("input").value.trim();if(!n)return;S.boardList.push({name:n,use:a.querySelector("select").value});renderSettings();renderPins()};
+  a.querySelector("button").onclick=()=>{const n=a.querySelector("input").value.trim();if(!n)return;S.boardList.push({name:n,use:a.querySelector("select").value});renderSettings();renderPins();if(pinsLive())loadPins(true).catch(()=>{})};
   list.append(a);box.append(list);
 }
 function drawGoogle(box){
@@ -1962,7 +2064,7 @@ const SAMPLE_ING={ /* stand-ins so the preview has something to show before the 
   "Smash burgers":["1 1/2 lbs ground beef","4 burger buns","4 slices American cheese","1 onion, thinly sliced","Pickles","Salt"],
   "Korean beef bowls":["1 lb ground beef","3 cloves garlic","1/4 cup soy sauce","2 tbsp brown sugar","1 tsp grated ginger","2 cups white rice","2 green onions"]
 };
-const isRecipeLink=u=>!!u&&/^https?:/.test(u)&&!/pinterest\.com\/lilfishy632\/?$/.test(u)&&!/instagram|tiktok|facebook/.test(u);
+const isRecipeLink=u=>!!u&&/^https?:/.test(u)&&!/pinterest\./.test(u)&&!/instagram|tiktok|facebook/.test(u);
 async function ingredientsFor(m){
   if(SAMPLE_ING[m.name])return SAMPLE_ING[m.name];
   if(!isRecipeLink(m.url))return null;
@@ -2424,6 +2526,7 @@ async function syncNow(first){
   try{const r=await pullSheet();
     if(r==="pulled"){renderBoards();renderPins();renderReels();refresh();if(state.picks.size)renderTray();if(!first)toast("Updated with the latest plan")}
     setStatus("Saved to Google ✓");lastSync=Date.now();
+    loadPins(false).catch(()=>{});   /* the connector link may have just arrived from the other phone */
     loadReelSheet().catch(e=>{if(e.code===403||e.code===404)toast("Can't open the reel ideas sheet. Ask Selina to share it with your Gmail.")})}
   catch(e){
     if(e.code===401){if(!quietSignIn())setStatus("Sign in to sync",signIn)}
@@ -2465,14 +2568,19 @@ function needSignInToSave(){
   applySnapshot(store.get("data",null));
   state.ingr=store.get("ingr",{});
   migrate();
+  applyCachedPins();   /* real pins saved on this phone show right away */
+  const pinBack=readPinRedirect();
   lastSaved=JSON.stringify(snapshot());
   $("#splashHello").textContent=`Hi, ${famShort()}`;
   renderFilters();renderBoards();renderPins();renderReels();renderHome();renderPlan();
-  if(justSigned===true){$("#splash").remove();switchTab("settings");toast("Signed in to Google")}
+  if(pinBack){$("#splash").remove();switchTab("settings");
+    if(pinBack.code)finishPinterest(pinBack.code);else noticeBox("Pinterest didn't connect",pinBack.error,"")}
+  else if(justSigned===true){$("#splash").remove();switchTab("settings");toast("Signed in to Google")}
   else if(justSigned==="quiet"||justSigned==="quiet-failed")$("#splash").remove();   /* back from a quiet refresh: no splash again */
   else setTimeout(hideSplash,reducedMotion()?900:1500);
   /* save after anything changes */
   ["click","input","change"].forEach(ev=>document.addEventListener(ev,()=>setTimeout(scheduleSave,0)));
+  if(!pinBack)loadPins(false).catch(()=>{});   /* new pins every few hours */
   if(!onAppSite()){setStatus("Preview");return}
   if(signedIn()){
     if(justSigned||!store.get("hint",""))rememberAccount();
