@@ -1183,7 +1183,7 @@ async function pinCall(params){
 }
 let pinLoading=null;
 function loadPins(force){
-  if(!S.pinConnector)return Promise.resolve(0);
+  if(!S.pinConnector){if(force)return Promise.reject(new Error("Paste the Pinterest connector link first"));return Promise.resolve(0)}
   const c=store.get("pins",null);
   if(!force&&c&&Date.now()-c.at<PIN_REFRESH)return Promise.resolve(0);
   if(pinLoading)return pinLoading;
@@ -1224,6 +1224,7 @@ function readPinRedirect(){
 async function finishPinterest(code){
   try{const j=await pinCall({action:"connect",code});
     toast(`Pinterest connected${j.user?` (@${j.user})`:""}. Getting your pins…`);
+    if(!S.pinConnector)throw new Error("The connector link went missing. Paste it again in Settings → Pinterest, then tap Refresh pins.");
     const n=await loadPins(true);toast(`${n} pins from your boards are in`);}
   catch(e){noticeBox("Pinterest didn't connect",e.message,`Connector: ${S.pinConnector?"set":"missing"}`)}
 }
@@ -1843,7 +1844,7 @@ const BOARD_USES=[["dinners","Dinners"],["veggies","Veggies"],["sides","Sides"],
 function drawBoards(box){
   /* Connection to Pinterest (through the free Google script) */
   const pc=el(`<div class="field"></div>`);
-  pc.append(textField("Pinterest connector link (from pinterest-connector-setup.md)",S,"pinConnector"));
+  pc.append(textField("Pinterest connector link (from pinterest-connector-setup.md)",S,"pinConnector",()=>store.set("pinConn",(S.pinConnector||"").trim())));
   const row=el(`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>`);
   const cb=el(`<button class="btn ${pinsLive()?"ghost":"solid"} small">${pinsLive()?"Reconnect Pinterest":"Connect Pinterest"}</button>`);cb.onclick=connectPinterest;row.append(cb);
   if(S.pinConnector){const rb=el(`<button class="btn ghost small">Refresh pins</button>`);
@@ -1891,6 +1892,8 @@ function drawGoogle(box){
 
 /* Older saved settings → current shape */
 function migrate(){
+  /* the connector link is also kept on this phone, in case a sync ever drops it */
+  try{const b=store.get("pinConn","");if(!S.pinConnector&&b)S.pinConnector=b;else if(S.pinConnector&&!b)store.set("pinConn",S.pinConnector)}catch(e){}
   if(!S.boardList&&S.boards){S.boardList=[{name:S.boards.dinners,use:"dinners"},{name:S.boards.sides,use:"sides"},{name:S.boards.desserts,use:"desserts"}].filter(b=>b.name)}
   delete S.boards;
   S.themes=S.themes||[];
@@ -2264,7 +2267,7 @@ function applySnapshot(d){
 /* ---- Two phones, one plan: each night (and favorite, grocery list…) remembers when it last changed,
    so when both phones save, the newer change wins night by night instead of one phone's whole copy
    wiping out the other's. Removed nights leave a dated note so they stay removed. ---- */
-function blankMeta(m){m=m||{};return{planAt:m.planAt||{},planDel:m.planDel||{},favAt:m.favAt||{},favDel:m.favDel||{},grocAt:m.grocAt||{},setAt:m.setAt||"",holdAt:m.holdAt||"",costcoAt:m.costcoAt||"",reelsAt:m.reelsAt||""}}
+function blankMeta(m){m=m||{};return{planAt:m.planAt||{},planDel:m.planDel||{},favAt:m.favAt||{},favDel:m.favDel||{},grocAt:m.grocAt||{},setAt:m.setAt||"",setKeyAt:m.setKeyAt||{},holdAt:m.holdAt||"",costcoAt:m.costcoAt||"",reelsAt:m.reelsAt||""}}
 state.meta=blankMeta();
 const J=x=>JSON.stringify(x===undefined?null:x);
 function stampChanges(prev,cur){   /* prev, cur: snapshots before/after a change on this phone */
@@ -2275,7 +2278,8 @@ function stampChanges(prev,cur){   /* prev, cur: snapshots before/after a change
   diffMap(prev.plan,cur.plan,m.planAt,m.planDel);
   diffMap(prev.favs,cur.favs,m.favAt,m.favDel);
   const PG=prev.grocery||{},CG=cur.grocery||{};for(const k in CG)if(J(CG[k])!==J(PG[k]))m.grocAt[k]=now;
-  if(J(prev.settings)!==J(cur.settings))m.setAt=now;
+  if(J(prev.settings)!==J(cur.settings)){m.setAt=now;   /* and which setting, so one phone's change can't wipe another setting */
+    const PS=prev.settings||{},CS=cur.settings||{};new Set([...Object.keys(PS),...Object.keys(CS)]).forEach(k=>{if(J(PS[k])!==J(CS[k]))m.setKeyAt[k]=now})}
   if(J(prev.holding)!==J(cur.holding))m.holdAt=now;
   if(J(prev.costco)!==J(cur.costco))m.costcoAt=now;
   if(J(prev.myReels)!==J(cur.myReels)||J(prev.dismissed)!==J(cur.dismissed))m.reelsAt=now;
@@ -2296,7 +2300,20 @@ function mergeSnaps(L,R){   /* L = this phone, R = the shared sheet. Ties go to 
   new Set([...Object.keys(LG),...Object.keys(RG)]).forEach(k=>{const la=lm.grocAt[k]||"",ra=rm.grocAt[k]||"";
     if(!(k in RG)||(k in LG&&la>ra)){grocery[k]=LG[k];if(la)M.grocAt[k]=la}else{grocery[k]=RG[k];if(ra)M.grocAt[k]=ra}});
   const whole=(lv,rv,la,ra,key)=>{if(rv===undefined||(lv!==undefined&&la>ra)){M[key]=la;return lv}M[key]=ra;return rv};
-  const settings=whole(L.settings,R.settings,lm.setAt,rm.setAt,"setAt");
+  /* settings merge one setting at a time: a phone that changed, say, the pantry list no longer
+     wipes a link the other phone just pasted. Settings never stamped fall back to the whole-settings time. */
+  let settings;
+  if(R.settings===undefined){settings=L.settings;M.setAt=lm.setAt;M.setKeyAt={...lm.setKeyAt}}
+  else if(L.settings===undefined){settings=R.settings;M.setAt=rm.setAt;M.setKeyAt={...rm.setKeyAt}}
+  else{settings={};const LS=L.settings,RS=R.settings;
+    new Set([...Object.keys(LS),...Object.keys(RS)]).forEach(k=>{
+      const lk=lm.setKeyAt[k]||"",rk=rm.setKeyAt[k]||"";let useL;
+      if(!(k in RS))useL=true;else if(!(k in LS))useL=false;
+      else if(lk||rk)useL=lk>rk;                                  /* newest change to this setting wins (ties → sheet) */
+      else if(k==="pinConnector"&&!!LS[k]!==!!RS[k])useL=!!LS[k]; /* never lose a pasted link to an empty one */
+      else useL=lm.setAt>rm.setAt;
+      settings[k]=useL?LS[k]:RS[k];const at=useL?lk:rk;if(at)M.setKeyAt[k]=at});
+    M.setAt=lm.setAt>rm.setAt?lm.setAt:rm.setAt}
   const holding=whole(L.holding,R.holding,lm.holdAt,rm.holdAt,"holdAt");
   const costco=whole(L.costco,R.costco,lm.costcoAt,rm.costcoAt,"costcoAt");
   /* reels: union of both, minus anything either phone deleted */
