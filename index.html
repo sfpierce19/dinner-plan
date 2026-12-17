@@ -1205,7 +1205,10 @@ function connectPinterest(){
   if(!/^https:\/\/script\.google\.com\//.test((S.pinConnector||"").trim())){toast("Paste the Pinterest connector link first");return}
   if(!onAppSite()){toast("Connect from the real app (sfpierce19.github.io/dinner-plan)");return}
   scheduleSave();   /* keep the connector link through the trip to Pinterest */
-  const st="p"+Math.random().toString(36).slice(2);store.set("pinState",st);
+  /* iPhone: Pinterest sends you back to Safari, not the Home Screen app, and the two keep separate memory.
+     So the trip carries what's needed to finish (the connector link) inside Pinterest's "state" value. */
+  const b64=btoa(S.pinConnector.trim()).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const st="p"+Math.random().toString(36).slice(2,10)+"."+b64;store.set("pinState",st);
   const p=new URLSearchParams({client_id:PIN_APP_ID,redirect_uri:APP_URL,response_type:"code",scope:PIN_SCOPES,state:st});
   location.href="https://www.pinterest.com/oauth/?"+p;
 }
@@ -1216,16 +1219,22 @@ function readPinRedirect(){
   const code=q.get("code"),err=q.get("error");
   ["code","state","error","error_description"].forEach(k=>q.delete(k));
   history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash);
-  if(st!==store.get("pinState",""))return{error:"The Pinterest check didn't match. Try Connect Pinterest again."};
+  let link="";
+  try{const b=st.split(".")[1]||"";link=atob(b.replace(/-/g,"+").replace(/_/g,"/"))}catch(e){}
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[-\w]+\/exec$/.test(link))return{error:"The Pinterest check didn't match. Try Connect Pinterest again."};
   store.del("pinState");
   if(err||!code)return{error:"Pinterest sign-in was cancelled or didn't finish. Try Connect Pinterest again."};
-  return{code};
+  return{code,link};
 }
-async function finishPinterest(code){
-  try{const j=await pinCall({action:"connect",code});
+const inHomeScreenApp=()=>navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+async function finishPinterest(code,link){
+  try{
+    if(!S.pinConnector&&link){S.pinConnector=link;store.set("pinConn",link)}   /* landed in Safari: use the link from the trip */
+    const j=await pinCall({action:"connect",code});
     toast(`Pinterest connected${j.user?` (@${j.user})`:""}. Getting your pins…`);
-    if(!S.pinConnector)throw new Error("The connector link went missing. Paste it again in Settings → Pinterest, then tap Refresh pins.");
-    const n=await loadPins(true);toast(`${n} pins from your boards are in`);}
+    const n=await loadPins(true);
+    if(!inHomeScreenApp())noticeBox("Pinterest is connected ✓",`${n} pins came in. Pinterest opened Safari instead of your Home Screen app, so: close this, open Dinner Plan from your Home Screen, and tap Refresh pins in Settings → Pinterest. You only connect once.`,"");
+    else toast(`${n} pins from your boards are in`);}
   catch(e){noticeBox("Pinterest didn't connect",e.message,`Connector: ${S.pinConnector?"set":"missing"}`)}
 }
 
@@ -2554,6 +2563,7 @@ async function syncNow(first){
 const busy=()=>$("#sheet").classList.contains("show")||!!document.querySelector(".confirm-wrap")||!!drag;   /* a night or a confirm box is open */
 function onResume(){
   if(!onAppSite())return;
+  if(S.pinConnector&&!pinsLive())loadPins(false).catch(()=>{});   /* just connected in Safari? fetch the pins here too */
   if(Date.now()-lastSync<3000)return;                        /* just checked */
   if(busy())return;                                          /* don't swap the plan out from under an open night */
   /* sign-in about to run out (or already out): refresh it now, while nothing is open */
@@ -2591,7 +2601,7 @@ function needSignInToSave(){
   $("#splashHello").textContent=`Hi, ${famShort()}`;
   renderFilters();renderBoards();renderPins();renderReels();renderHome();renderPlan();
   if(pinBack){$("#splash").remove();switchTab("settings");
-    if(pinBack.code)finishPinterest(pinBack.code);else noticeBox("Pinterest didn't connect",pinBack.error,"")}
+    if(pinBack.code)finishPinterest(pinBack.code,pinBack.link);else noticeBox("Pinterest didn't connect",pinBack.error,"")}
   else if(justSigned===true){$("#splash").remove();switchTab("settings");toast("Signed in to Google")}
   else if(justSigned==="quiet"||justSigned==="quiet-failed")$("#splash").remove();   /* back from a quiet refresh: no splash again */
   else setTimeout(hideSplash,reducedMotion()?900:1500);
