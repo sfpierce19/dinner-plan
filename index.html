@@ -134,6 +134,16 @@
   .sheet .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
   .sheet h3{font-size:15px;margin:20px 0 8px}
   .shuf-one{margin-top:10px}
+  .pin-q{margin:0 0 10px}
+  .more-pins{display:block;margin-top:12px;padding:12px 14px;border-radius:var(--r-sm);background:var(--mist);color:var(--primary);font-weight:700;text-decoration:none}
+  .more-pins small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+  .pin-q input{width:100%;-webkit-appearance:none;appearance:none;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:11px 16px;font-size:16px;color:var(--ink)}
+  .pin-q input:focus{outline:none;border-color:var(--primary)}
+  .rename-pin{margin-top:4px;padding:3px 10px;font-size:13px}
+  .night-note{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:6px 6px 6px 12px}
+  .night-note span{font-size:13px;font-weight:700;color:var(--muted)}
+  .night-note input{flex:1;border:0;background:transparent;font-size:16px;padding:6px 4px;min-width:0}
+  .night-note input:focus{outline:none}
   .current{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px}
   .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
   .quick button{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:12px;text-align:left;font-weight:700}
@@ -722,7 +732,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17g";
+const APP_VERSION="2026-12-17i";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -736,7 +746,9 @@ const S={
   ],
   sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
   noAuto:[],   /* 👎 dinners: never auto-picked */
-  shuffled:{},   /* learned: dinner name (lowercase) → times shuffled away. Picking it yourself resets it */
+  shuffled:{},
+  pinNames:{},
+  pinUser:"lilfishy632",   /* your Pinterest username, for the "See more on Pinterest" link */   /* names you gave pins yourself: Pinterest pin id → name */   /* learned: dinner name (lowercase) → times shuffled away. Picking it yourself resets it */
   restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
   /* "Our meals": your own dinners, built from parts so the protein can be swapped night to night.
      {name:"Sheet pan", protein:"Salmon", veggies:["Potatoes","Tomatoes"], toppings:["Feta"], side:"", url:""} */
@@ -877,7 +889,7 @@ const colorOfRecipe=r=>CAT[primaryCat(r.cats)].color;
 /* A night holds a pin/reel id or a written-in meal; extras hold {name,id?} */
 function mealOf(p){
   if(!p)return null;
-  if(p.recipe){let r=byId(p.recipe);if(!r||(p.snap&&p.snap.name&&r.name!==p.snap.name))r=p.snap;if(!r)return null;   /* the pin may be gone or renumbered: the saved copy wins */return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
+  if(p.recipe){let r=byId(p.recipe);if(!r||(p.snap&&p.snap.name&&r.name!==p.snap.name&&!String(p.recipe).startsWith("pin:")))r=p.snap;if(!r)return null;   /* the pin may be gone or renumbered: the saved copy wins */return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
   if(p.custom){const c=p.custom;return{name:c.name,url:c.url||"",img:"",color:colorFor(c.cat||"other"),src:c.note||"Written in"}}
   return null;
 }
@@ -898,7 +910,9 @@ function setPlan(date,val){
   /* keep a copy of the pin so the plan still reads right if the pin list changes */
   if(val.recipe){const r=byId(val.recipe);if(r)val={...val,snap:{name:r.name,url:r.url,img:r.img,cats:r.cats,source:r.source,platform:r.platform}}}
   else val={...val,snap:null};
+  const prevName=(mealOf(state.plan[k])||{}).name;
   state.plan[k]={...(state.plan[k]||{}),recipe:null,custom:null,...val};ensurePrep(date);
+  if(!("note" in val)&&prevName!==(mealOf(state.plan[k])||{}).name)delete state.plan[k].note;   /* a new dinner starts without the old note */
   if(!auto){const m=mealOf(state.plan[k]),fk=m&&favKey(m.name);if(fk&&S.shuffled&&S.shuffled[fk])delete S.shuffled[fk]}   /* you picked it yourself: forget the old shuffles */
 }
 /* ===== Learning from what you actually do (simple counting, all on your own data) =====
@@ -962,6 +976,7 @@ function mealCard(d){
   const p=state.plan[key(d)],m=mealOf(p),rule=ruleFor(d),hot=sameDay(d,state.sel);
   if(!m)return el(`<button class="meal empty ${hot?"hot":""}" data-k="${key(d)}" aria-label="${fmtLong(d)}: pick dinner"><h3><span class="plus">+</span> Pick dinner</h3><div class="ch">${rule?esc(rule.label):"Tap to choose"}</div></button>`);
   const rows=[];
+  if(p.note)rows.push("Note: "+p.note);
   if(p.veggie)rows.push("Veggie: "+p.veggie.name);
   if(p.side)rows.push("Side: "+p.side.name);
   if(p.dessert)rows.push("Dessert: "+p.dessert.name);
@@ -1044,7 +1059,7 @@ function renderHome(){
   $("#greet").textContent=`${h<12?"Good morning":h<17?"Good afternoon":"Good evening"}, ${famShort()}`;
   $("#tonightDate").textContent=now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
   const p=state.plan[key(now)],m=mealOf(p),rule=ruleFor(now);
-  const t=el(m?`<button class="big-card">${photo(m)}<div><small>${esc(rule?rule.label:m.src)}</small><b>${esc(m.name)}</b>${p&&extrasText(p)?`<div class="x">with ${esc(extrasText(p))}</div>`:""}</div></button>`
+  const t=el(m?`<button class="big-card">${photo(m)}<div><small>${esc(rule?rule.label:m.src)}</small><b>${esc(m.name)}</b>${p&&p.note?`<div class="x">${esc(p.note)}</div>`:""}${p&&extrasText(p)?`<div class="x">with ${esc(extrasText(p))}</div>`:""}</div></button>`
              :`<button class="big-card empty"><div><b>Nothing planned for tonight</b><div class="x" style="color:var(--muted)">Tap to pick dinner</div></div></button>`);
   t.onclick=()=>{state.sel=now;openDay(now)};$("#tonight").replaceChildren(t);
   const start=addDays(weekStartOf(now),7),days=Array.from({length:7},(_,i)=>addDays(start,i));
@@ -1205,13 +1220,36 @@ const PIN_REFRESH=3*3600*1000;
 const boardNorm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"");   /* "Yummy 😋" = "yummy" */   /* look for new pins every 3 hours (or tap Refresh pins) */
 let pinStatus="";
 const pinsLive=()=>!!store.get("pins",null);
-function cleanPinTitle(t){
+function cleanPinTitleOld(t){   /* the old cleanup, kept so favorites saved under long names can be moved over */
   let s=String(t||"").replace(/\s+/g," ").trim();
-  const cut=s.replace(/\s+[|–—-]\s+[^|–—]{2,40}$/,"").trim();   /* "Cajun shrimp pasta - Budget Bytes" → "Cajun shrimp pasta" */
+  const cut=s.replace(/\s+[|–—-]\s+[^|–—]{2,40}$/,"").trim();
   if(cut.length>=4)s=cut;
   return s.replace(/\s+recipe$/i,"").replace(/[!.]+$/,"").trim().slice(0,90);
 }
+/* Best guess at the dish itself: "How to Make Easy Slow Cooker Potato Soup (Video!) | Site" → "Potato Soup" */
+const PIN_FLUFF=/\b(how to (make|cook)|the (very )?best|best[- ]ever|best|ever|easy|easiest|quick and easy|quick|simple|super|healthy|healthier|homemade|delicious|perfect|ultimate|amazing|tasty|yummy|incredible|favorite|famous|my|our|mom'?s|grandma'?s|copycat|restaurant[- ]style|weeknight|family[- ]friendly|kid[- ]friendly|cozy|comforting|flavorful|(in|under) \d+ minutes?( or less)?|\d+[- ]minutes?|\d+[- ]ingredients?|recipes?|dinner ideas?|meal prep)\b/gi;
+const PIN_METHOD=/\b(slow cooker|crock ?pot|instant pot|pressure cooker|air fryer|oven[- ]baked|stovetop|dutch oven|one[- ]pot|one[- ]pan|sheet[- ]pan|skillet)\b/gi;
+function cleanPinTitle(t){
+  let s=String(t||"").replace(/\s+/g," ").trim();
+  if(!s)return"";
+  if(s===s.toUpperCase())s=s.toLowerCase();                       /* SHOUTY TITLES */
+  s=s.replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g," ");                       /* (Video!) [Gluten free] */
+  s=s.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu," ");        /* emoji */
+  const parts=s.split(/\s+[|–—]\s+|\s+-\s+|:\s+|!\s*|\.\s+/).map(x=>x.trim()).filter(Boolean);   /* "Potato Soup | Budget Bytes", "Soup: the best…" */
+  const site=/\b(blog|kitchen|\.com|bytes|tin ?eats|allrecipes|delish|food network|tasty|half baked harvest|pinch of yum|cafe delites)\b/i;
+  const left=x=>x.replace(PIN_FLUFF," ").replace(PIN_METHOD," ").trim().split(/\s+/).filter(Boolean).length;
+  if(parts.length>1){const dishy=parts.filter(x=>left(x)>=1&&!site.test(x));s=(dishy.length?dishy:parts)[0]}
+  const strip=x=>x.replace(PIN_FLUFF," ").replace(/\s+/g," ").trim().replace(/^((and|with|for|a|an|the|of|to)\s+)+/i,"").replace(/(\s+(and|with|for|a|an|the|of|to))+$/i,"").trim();
+  let out=strip(s);
+  const noMethod=strip(out.replace(PIN_METHOD," "));
+  if(noMethod.split(" ").length>=2)out=noMethod;                   /* "slow cooker potato soup" → "potato soup", but keep "sheet pan chicken" */
+  out=out.replace(/^[,&+\-–\s]+|[,&+\-–!.\s]+$/g,"").replace(/\s+/g," ");
+  if(out.length>42){const w=out.split(/\s+(?:with|served with|topped with)\s+|,\s+/i)[0];if(w.split(" ").length>=2)out=w}
+  if(out.length<3)out=cleanPinTitleOld(t);
+  return (out.charAt(0).toUpperCase()+out.slice(1)).slice(0,60);
+}
 function pinName(p){
+  const own=(S.pinNames||{})[p.id];if(own)return own;   /* a name you gave it yourself always wins */
   const t=cleanPinTitle(p.t);if(t)return t;
   const d=String(p.d||"").split(/[.!?\n]/)[0].trim();if(d)return d.slice(0,70);
   return`Pin from ${p.b}`;
@@ -1225,8 +1263,16 @@ function applyPins(list){
     const name=pinName(p);
     let cats=b.use==="veggies"?["veggie"]:b.use==="sides"?["side"]:b.use==="desserts"?["sweet"]:classify(name);
     if(b.use==="dinners"&&cats[0]==="other"&&p.d){const c=classify(p.d);if(c.some(x=>DINNER_CATS.includes(x)))cats=c}
-    add(name,PIN_SOURCE[b.use]||"pin",0,{id:"pin:"+p.id,cats,img:p.i||"",board:b.name,url:p.l||`https://www.pinterest.com/pin/${p.id}/`});n++});
+    add(name,PIN_SOURCE[b.use]||"pin",0,{id:"pin:"+p.id,cats,img:p.i||"",board:b.name,url:p.l||`https://www.pinterest.com/pin/${p.id}/`});n++;
+    const legacy=cleanPinTitleOld(p.t);if(legacy&&legacy!==name)moveNameKeys(legacy,name)});
   return n;
+}
+/* A pin's name changed: carry its ♡, 👎 and shuffle count over to the new name */
+function moveNameKeys(from,to){
+  const a=favKey(from),b=favKey(to);if(!a||a===b)return;
+  if(state.favs[a]&&!state.favs[b]){state.favs[b]={...state.favs[a],name:to};delete state.favs[a]}
+  if(Array.isArray(S.noAuto)&&S.noAuto.some(x=>favKey(x)===a)){S.noAuto=S.noAuto.filter(x=>favKey(x)!==a);if(!S.noAuto.some(x=>favKey(x)===b))S.noAuto.push(to)}
+  if(S.shuffled&&S.shuffled[a]){S.shuffled[b]=(S.shuffled[b]||0)+S.shuffled[a];delete S.shuffled[a]}
 }
 function applyCachedPins(){const c=store.get("pins",null);if(c&&Array.isArray(c.pins)){const n=applyPins(c.pins);pinStatus=`connected ✓ ${n} pin${n===1?"":"s"} · updated ${new Date(c.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`}}
 async function pinCall(params){
@@ -1288,6 +1334,7 @@ async function finishPinterest(code,link){
   try{
     if(!S.pinConnector&&link){S.pinConnector=link;store.set("pinConn",link)}   /* landed in Safari: use the link from the trip */
     const j=await pinCall({action:"connect",code});
+    if(j.user)S.pinUser=j.user;
     toast(`Pinterest connected${j.user?` (@${j.user})`:""}. Getting your pins…`);
     const n=await loadPins(true);
     if(!inHomeScreenApp())noticeBox("Pinterest is connected ✓",`${n} pins came in. Pinterest opened Safari instead of your Home Screen app, so: close this, open Dinner Plan from your Home Screen, and tap Refresh pins in Settings → Pinterest. You only connect once.`,"");
@@ -1373,8 +1420,8 @@ $("#selbar").onclick=async e=>{const a=e.target.closest("[data-a]");if(!a)return
   exitSelect();scheduleSave();renderHome();
   toastUndo(val?`${label} on ${ks.length} day${ks.length===1?"":"s"}`:`Cleared ${ks.length} day${ks.length===1?"":"s"}`,()=>{before.forEach(([k,v])=>{if(v)state.plan[k]=v;else delete state.plan[k]});afterMove("")})};
 /* ================= Day sheet ================= */
-let showAll=false,current=null;
-function openDay(d){showAll=false;current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
+let showAll=false,current=null,pinQ="";
+function openDay(d){showAll=false;pinQ="";current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
 function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh();if(typeof pendingPush!=="undefined"&&pendingPush)setTimeout(()=>{scheduleSave();needSignInToSave()},300)}
 /* Every sheet gets an × in the top right and a "more below" fade while there's more to scroll */
 function finishSheet(s){
@@ -1413,7 +1460,17 @@ function drawSheet(){
   if(m){const cur=el(`<div class="current">${heart(m.name)}${nopeBtn(m.name)}<div style="flex:1"><b>${esc(m.name)}</b><br><small class="muted">${esc(m.src)}</small></div>${realLink(m.url)?`<a class="btn ghost small" href="${esc(m.url)}" target="_blank" rel="noopener">Open recipe</a>`:""}</div>`);
     wireNope(cur,m.name);
     const snap=p.recipe?(byId(p.recipe)||p.snap):{name:m.name,url:m.url,cats:[(p.custom&&p.custom.cat)||"other"],source:"custom"};
-    wireHeart(cur,{...snap,name:m.name});s.append(cur)}
+    wireHeart(cur,{...snap,name:m.name});s.append(cur);
+    if(p.recipe&&String(p.recipe).startsWith("pin:")){
+      const rn=el(`<button class="btn ghost small rename-pin" type="button">✎ Rename</button>`);
+      rn.onclick=()=>{const v=(prompt("What should this dinner be called?",m.name)||"").trim();if(!v||v===m.name)return;
+        S.pinNames=S.pinNames||{};S.pinNames[String(p.recipe).slice(4)]=v;moveNameKeys(m.name,v);
+        if(p.snap)p.snap={...p.snap,name:v};const r=byId(p.recipe);if(r)r.name=v;
+        scheduleSave();drawSheet();refresh();toast(`Renamed to ${v}`)};
+      cur.querySelector("div[style]").append(rn)}
+    const nt=el(`<label class="night-note"><span>Note</span><input type="text" placeholder="e.g. add chicken, double the sauce" value="${esc(p.note||"")}" aria-label="Note for this dinner"></label>`);
+    const ni=nt.querySelector("input");ni.oninput=()=>{const v=ni.value.trim();if(v)p.note=ni.value;else delete p.note;scheduleSave()};
+    ni.onkeydown=e=>{if(e.key==="Enter")ni.blur()};s.append(nt)}
   if(date>=startOfToday()&&shuffleable(p)){
     const sb=el(`<button class="btn ghost small shuf-one" type="button">🔀 ${m?"Shuffle this night":"Pick one for me"}</button>`);
     sb.onclick=()=>{const b=shuffleUndoData([k]);if(!shuffleNight(k)){toast("Nothing else fits this night");return}
@@ -1430,12 +1487,23 @@ function drawSheet(){
   const fh=el(`<button class="fold-h" type="button" aria-expanded="${!folded}"><span>${rule&&rule.quick.length?"Or one from Pinterest":p?"Swap for something else":"Choose dinner"}</span><small>${folded?`${cands.length} idea${cands.length===1?"":"s"}`:""}</small><i class="chev" aria-hidden="true"></i></button>`);
   fh.onclick=()=>{store.set("pinFold",!folded);drawSheet()};s.append(fh);
   if(!folded){
+    /* search: looks through every Pinterest dinner (not just this night's theme) */
+    const sb=el(`<div class="addrow pin-q"><input type="search" placeholder="Search Pinterest, e.g. orzo" aria-label="Search your Pinterest dinners" value="${esc(pinQ)}"></div>`);
     const opts=el(`<div class="opts"></div>`);
-    cands.forEach(r=>{
-      const sel=p&&p.recipe===r.id;
-      const b=el(`<button class="opt" aria-pressed="${sel}">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="t">${esc(r.name)}<small>${r.source==="reel"?`${r.platform} reel`:mins(r.mins)}</small></span></button>`);
-      b.onclick=()=>{setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
-    s.append(opts);
+    const drawOpts=()=>{opts.innerHTML="";const q=pinQ.trim().toLowerCase();
+      const list=q?candidatesFor(date,true).filter(r=>q.split(/\s+/).every(w=>r.name.toLowerCase().includes(w))):cands;
+      if(q&&!list.length)opts.append(el(`<p class="muted" style="grid-column:1/-1;margin:4px 0">No Pinterest dinner matches "${esc(pinQ.trim())}".</p>`));
+      list.forEach(r=>{
+        const sel=p&&p.recipe===r.id;
+        const b=el(`<button class="opt" aria-pressed="${sel}">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="t">${esc(r.name)}<small>${r.source==="reel"?`${r.platform} reel`:mins(r.mins)}</small></span></button>`);
+        b.onclick=()=>{pinQ="";setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
+      more.href=morePinsUrl(pinQ.trim());more.querySelector("span").textContent=pinQ.trim()?`Search Pinterest for "${pinQ.trim()}"`:"See your board on Pinterest";
+      updateMore()};
+    const more=el(`<a class="more-pins" target="_blank" rel="noopener"><small>Not seeing what you want?</small><span></span> ↗</a>`);
+    more.onclick=()=>store.set("pinsAway",Date.now());   /* coming back: look for pins you just saved */
+    const qi=sb.querySelector("input");qi.oninput=()=>{pinQ=qi.value;drawOpts()};
+    s.append(sb);drawOpts();
+    s.append(opts);s.append(more);
     if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Back to ${esc(rule.short)} picks`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
   }
 
@@ -1609,7 +1677,7 @@ function drawMineAdd(){
 /* ================= Moving dinners between days ================= */
 /* Hold and drag a dinner onto another day (Week view). If that day already has one,
    it isn't lost: it goes to "Needs a day" until you drag or tap it onto a day. */
-const MEAL_FIELDS=["recipe","custom","snap","veggie","side","dessert"];
+const MEAL_FIELDS=["recipe","custom","snap","veggie","side","dessert","note"];
 const prepStash={};   /* a prep day's checklist stays with the day while its dinner is moved */
 function mealPart(k){const p=state.plan[k];if(!p||!mealOf(p))return null;const v={recipe:null,custom:null};MEAL_FIELDS.forEach(f=>{if(p[f]!=null)v[f]=p[f]});return v}
 function clearMeal(k){const p=state.plan[k];if(!p)return;if(p.prep&&p.prep.length)prepStash[k]=p.prep;delete state.plan[k]}
@@ -2033,6 +2101,7 @@ function migrate(){
   if(!Array.isArray(S.restaurants))S.restaurants=[];
   if(!Array.isArray(S.noAuto))S.noAuto=[];
   if(!S.shuffled||typeof S.shuffled!=="object"||Array.isArray(S.shuffled))S.shuffled={};
+  if(!S.pinNames||typeof S.pinNames!=="object"||Array.isArray(S.pinNames))S.pinNames={};
   if(!Array.isArray(S.myDinners))S.myDinners=[{name:"Leftovers",url:""}];
   if(!S.sectionOrder.includes("mydinners")){const i=S.sectionOrder.indexOf("restaurants");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"mydinners")}
   if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
@@ -2324,8 +2393,8 @@ function downloadIcs(){
   const ic=s=>s.replace(/[,;\\]/g,m=>"\\"+m).replace(/\n/g,"\\n"),ymd=d=>key(d).replace(/-/g,"");
   const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dinner Plan//EN",`X-WR-CALNAME:${S.calendar}`];
   ks.forEach(k=>{const d=parseKey(k),e=addDays(d,1);const p=state.plan[k],m=mealOf(p),ex=extrasText(p);
-    let desc=m.url?`Recipe: ${m.url}`:m.src;if(ex)desc+=`\nWith: ${ex}`;
-    L.push("BEGIN:VEVENT",`UID:dinner-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,`SUMMARY:${ic("Dinner: "+m.name+(ex?" + "+ex:""))}`,`DESCRIPTION:${ic(desc)}`,"END:VEVENT");
+    let desc=m.url?`Recipe: ${m.url}`:m.src;if(ex)desc+=`\nWith: ${ex}`;if(p.note)desc=`Note: ${p.note}\n`+desc;
+    L.push("BEGIN:VEVENT",`UID:dinner-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,`SUMMARY:${ic("Dinner: "+m.name+(p.note?` (${p.note})`:"")+(ex?" + "+ex:""))}`,`DESCRIPTION:${ic(desc)}`,"END:VEVENT");
     if(p.prep&&p.prep.length)L.push("BEGIN:VEVENT",`UID:prep-${k}@dinnerplan`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(e)}`,"SUMMARY:Meal prep",`DESCRIPTION:${ic(p.prep.map(x=>"- "+x.text).join("\n"))}`,"END:VEVENT")});
   L.push("END:VCALENDAR");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download=`dinners-${key(state.cursor).slice(0,7)}.ics`;a.click();
@@ -2639,8 +2708,8 @@ async function syncCalendar(days){
       const k=key(d),ymd=k.replace(/-/g,""),p=state.plan[k],m=mealOf(p),e=new Date(d);e.setDate(e.getDate()+1);
       const day={start:{date:k},end:{date:key(e)},transparency:"transparent"};
       const lbl=d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
-      if(m){n++;const ex=extrasText(p);let desc=m.url?`Recipe: ${m.url}`:(m.src||"");if(ex)desc+=`\nWith: ${ex}`;
-        jobs.push(()=>(stepName=`${have["dp"+ymd]?"updating":"adding"} dinner on ${lbl}`,put("dp"+ymd,{...day,summary:"Dinner: "+m.name+(ex?" + "+ex:""),description:desc})))}
+      if(m){n++;const ex=extrasText(p);let desc=m.url?`Recipe: ${m.url}`:(m.src||"");if(ex)desc+=`\nWith: ${ex}`;if(p.note)desc=`Note: ${p.note}\n`+desc;
+        jobs.push(()=>(stepName=`${have["dp"+ymd]?"updating":"adding"} dinner on ${lbl}`,put("dp"+ymd,{...day,summary:"Dinner: "+m.name+(p.note?` (${p.note})`:"")+(ex?" + "+ex:""),description:desc})))}
       else jobs.push(()=>(stepName=`removing dinner on ${lbl}`,drop("dp"+ymd)));
       if(p&&p.prep&&p.prep.length)jobs.push(()=>(stepName=`adding meal prep on ${lbl}`,put("mp"+ymd,{...day,summary:"Meal prep",description:p.prep.map(x=>"• "+x.text).join("\n")})));
       else jobs.push(()=>(stepName=`removing meal prep on ${lbl}`,drop("mp"+ymd)));
@@ -2670,8 +2739,16 @@ async function syncNow(first){
   finally{syncing=false}
 }
 const busy=()=>$("#sheet").classList.contains("show")||!!document.querySelector(".confirm-wrap")||!!drag;   /* a night or a confirm box is open */
+/* "Not seeing what you want?" link: a search on Pinterest, or your dinners board (opens the Pinterest app if it's installed) */
+function morePinsUrl(q){
+  if(q)return`https://www.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`;
+  const b=S.boardList.find(x=>x.use==="dinners"),u=(S.pinUser||"").trim();
+  if(b&&u)return`https://www.pinterest.com/${encodeURIComponent(u)}/${b.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}/`;
+  return"https://www.pinterest.com/search/pins/?q=dinner%20recipes";
+}
 function onResume(){
   if(!onAppSite())return;
+  const away=store.get("pinsAway",0);if(away&&Date.now()-away<3*3600e3){store.set("pinsAway",0);if(S.pinConnector)loadPins(true).then(n=>{if(n)toast("Pins updated with anything you just saved");if(current&&$("#sheet").classList.contains("show"))drawSheet()}).catch(()=>{})}
   if(S.pinConnector)loadPins(false).catch(()=>{});   /* new pins: checks when the app comes back on screen (at most every 3 hours) */
   if(Date.now()-lastSync<3000)return;                        /* just checked */
   if(busy())return;                                          /* don't swap the plan out from under an open night */
