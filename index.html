@@ -133,6 +133,7 @@
   .sheet h2{font-family:var(--head);font-weight:700;margin:0 0 2px;font-size:24px}
   .sheet .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
   .sheet h3{font-size:15px;margin:20px 0 8px}
+  .shuf-one{margin-top:10px}
   .current{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px}
   .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
   .quick button{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:12px;text-align:left;font-weight:700}
@@ -710,7 +711,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17d";
+const APP_VERSION="2026-12-17e";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -724,6 +725,7 @@ const S={
   ],
   sectionOrder:["nights","prep","veggies","sides","restaurants","dessert","groceries","boards","family","google"],
   noAuto:[],   /* 👎 dinners: never auto-picked */
+  shuffled:{},   /* learned: dinner name (lowercase) → times shuffled away. Picking it yourself resets it */
   restaurants:[],   /* "Eating out" spots, edited in Settings or added right from a night */
   /* "Our meals": your own dinners, built from parts so the protein can be swapped night to night.
      {name:"Sheet pan", protein:"Salmon", veggies:["Potatoes","Tomatoes"], toppings:["Feta"], side:"", url:""} */
@@ -881,24 +883,49 @@ function candidatesFor(date,all=false){
 function extrasText(p){return[p.veggie&&p.veggie.name,p.side&&p.side.name,p.dessert&&p.dessert.name].filter(Boolean).join(", ")}
 function ensurePrep(date){const p=state.plan[key(date)];if(p&&date.getDay()===S.prepDay&&!p.prep)p.prep=S.prepStart.map(t=>({text:t,done:false}))}
 function setPlan(date,val){
-  const k=key(date);
+  const k=key(date),auto=!!(val&&val.auto);if(val&&"auto" in val){val={...val};delete val.auto}
   /* keep a copy of the pin so the plan still reads right if the pin list changes */
   if(val.recipe){const r=byId(val.recipe);if(r)val={...val,snap:{name:r.name,url:r.url,img:r.img,cats:r.cats,source:r.source,platform:r.platform}}}
   else val={...val,snap:null};
   state.plan[k]={...(state.plan[k]||{}),recipe:null,custom:null,...val};ensurePrep(date);
+  if(!auto){const m=mealOf(state.plan[k]),fk=m&&favKey(m.name);if(fk&&S.shuffled&&S.shuffled[fk])delete S.shuffled[fk]}   /* you picked it yourself: forget the old shuffles */
 }
-function autoPick(date){
-  const rule=ruleFor(date);
-  if(rule&&rule.quick.length)return{custom:{...rule.quick[0],cat:rule.cat}};
-  const pool=candidatesFor(date).filter(r=>!isNope(r.name));if(!pool.length)return null;
-  const fresh0=pool.filter(r=>!used(date,r.id)&&r.source!=="reel");let from=fresh0.length?fresh0:pool;
+/* ===== Learning from what you actually do (simple counting, all on your own data) =====
+   Dinners you've had in the last 6 months come up a bit more (up to 2x), favorites 2x,
+   ones you've shuffled away from come up less (3 shuffles ≈ a soft 👎), and nothing you've
+   had in the last ~3 weeks if there's anything else. */
+function historyCounts(){const n={},t=startOfToday(),from=addDays(t,-180);
+  for(const k in state.plan){const d=parseKey(k);if(d>=t||d<from)continue;const m=mealOf(state.plan[k]);if(m){const f=favKey(m.name);n[f]=(n[f]||0)+1}}return n}
+function pickWeight(name,hist){const f=favKey(name),h=Math.min(hist[f]||0,4),sh=(S.shuffled||{})[f]||0;return(isFav(name)?2:1)*(1+h*.25)/(1+sh*sh/2)}
+function recentName(date,name,w=20){const f=favKey(name);for(let i=-w;i<=w;i++){if(!i)continue;const m=mealOf(state.plan[key(addDays(date,i))]);if(m&&favKey(m.name)===f)return true}return false}
+function weightedPick(list,wf){const ws=list.map(wf),t=ws.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<list.length;i++){r-=ws[i];if(r<0)return list[i]}return list[list.length-1]}
+/* avoid = names to leave out (Shuffle passes the night's current dinner) */
+function autoPick(date,avoid){
+  const rule=ruleFor(date),av=new Set((avoid||[]).map(favKey));
+  if(rule&&rule.quick.length&&!avoid)return{custom:{...rule.quick[0],cat:rule.cat}};
+  const quick=rule?rule.quick.filter(o=>!av.has(favKey(o.name))):[];
+  const pool=candidatesFor(date).filter(r=>!isNope(r.name)&&!av.has(favKey(r.name)));
+  let from=pool.filter(r=>r.source!=="reel"&&!used(date,r.id)&&!recentName(date,r.name));
+  if(!from.length)from=pool.filter(r=>r.source!=="reel"&&!used(date,r.id));
+  if(!from.length)from=pool;
   /* never the same protein as the night before or after (salmon, then salmon) */
   const near=[-1,1].map(i=>proteinOfPlan(state.plan[key(addDays(date,i))])).filter(Boolean);
   const varied=from.filter(r=>!near.some(n=>sameProteinFamily(n,proteinKey(r.name))));
   if(varied.length)from=varied;
-  const weighted=from.flatMap(r=>isFav(r.name)?[r,r]:[r]);   /* favorites come up about twice as often (keeps variety) */
-  return{recipe:weighted[Math.floor(Math.random()*weighted.length)].id};
+  const opts=[...quick.map(o=>({o})),...from.map(r=>({r}))];if(!opts.length)return null;
+  const hist=historyCounts(),c=weightedPick(opts,x=>pickWeight((x.o||x.r).name,hist));
+  return c.o?{custom:{...c.o,cat:rule.cat}}:{recipe:c.r.id};
 }
+/* Shuffle one night: a new pick that isn't the current dinner. Out of town / Eating out nights are left alone. */
+const shuffleable=p=>!(p&&p.custom&&(p.custom.cat==="away"||p.custom.cat==="out"));
+function shuffleNight(k){
+  const d=parseKey(k),p=state.plan[k];if(!shuffleable(p))return false;
+  const m=mealOf(p),v=autoPick(d,m?[m.name]:undefined);if(!v)return false;
+  if(m){S.shuffled=S.shuffled||{};const f=favKey(m.name);S.shuffled[f]=(S.shuffled[f]||0)+1}
+  setPlan(d,{...v,auto:true});return true;
+}
+function shuffleUndoData(ks){return{plan:ks.map(k=>[k,JSON.parse(J(state.plan[k]||null))]),sh:JSON.parse(J(S.shuffled||{}))}}
+function restoreShuffle(b){b.plan.forEach(([k,v])=>{if(v)state.plan[k]=v;else delete state.plan[k]});S.shuffled=b.sh;afterMove("")}
 
 /* ================= Plan views ================= */
 const sameDay=(a,b)=>key(a)===key(b);
@@ -1308,17 +1335,23 @@ function removeNight(k){const old=JSON.parse(J(state.plan[k]||null));if(!old)ret
 /* ================= Select several days → Out of town, Eating out, write in, or clear ================= */
 state.selecting=false;state.selDays=new Set();
 const selBar=el(`<div class="selbar" id="selbar" hidden><div class="sb-in"><b id="selCount">Tap the days</b>
-  <div class="sb-btns"><button class="btn small" data-a="away">Out of town</button><button class="btn small" data-a="out">Eating out</button><button class="btn small" data-a="write">Write in…</button><button class="btn small" data-a="clear">Clear</button><button class="btn small solid" data-a="done">Done</button></div></div></div>`);
+  <div class="sb-btns"><button class="btn small solid" data-a="shuffle">🔀 Shuffle</button><button class="btn small" data-a="all">All days</button><button class="btn small" data-a="away">Out of town</button><button class="btn small" data-a="out">Eating out</button><button class="btn small" data-a="write">Write in…</button><button class="btn small" data-a="clear">Clear</button><button class="btn small solid" data-a="done">Done</button></div></div></div>`);
 document.body.append(selBar);
 function enterSelect(){state.selecting=true;state.selDays=new Set();state.placing=null;$("#selbar").hidden=false;$("#selectBtn").textContent="Cancel selecting";updSel();renderPlan()}
 function exitSelect(){state.selecting=false;state.selDays.clear();$("#selbar").hidden=true;$("#selectBtn").textContent="Select days";renderPlan()}
 function toggleSel(d){if(d<startOfToday()){toast("That day already passed");return}const k=key(d);state.selDays.has(k)?state.selDays.delete(k):state.selDays.add(k);updSel();renderPlan()}
 function updSel(){const n=state.selDays.size;$("#selCount").textContent=n?`${n} day${n===1?"":"s"} selected`:"Tap the days";
-  $("#selbar").querySelectorAll('[data-a]:not([data-a="done"])').forEach(b=>b.disabled=!n)}
+  $("#selbar").querySelectorAll('[data-a]:not([data-a="done"]):not([data-a="all"])').forEach(b=>b.disabled=!n)}
 $("#selectBtn").onclick=()=>state.selecting?exitSelect():enterSelect();
 $("#selbar").onclick=async e=>{const a=e.target.closest("[data-a]");if(!a)return;const act=a.dataset.a;
   if(act==="done"){exitSelect();return}
+  if(act==="all"){openDays().forEach(d=>state.selDays.add(key(d)));updSel();renderPlan();return}
   const ks=[...state.selDays].sort();if(!ks.length)return;
+  if(act==="shuffle"){   /* days stay selected, so you can tap Shuffle again */
+    const b=shuffleUndoData(ks);let n=0,skip=0;ks.forEach(k=>{if(!shuffleable(state.plan[k]))skip++;else if(shuffleNight(k))n++});
+    scheduleSave();renderPlan();renderHome();
+    if(!n){toast(skip?"Out of town and Eating out days aren't shuffled":"Nothing else fits those nights");return}
+    toastUndo(`Shuffled ${n} night${n===1?"":"s"}${skip?` (left ${skip} out-of-town/eating-out alone)`:""}`,()=>restoreShuffle(b));return}
   let val=null,label="";
   if(act==="away"){val={custom:{name:"Out of town",cat:"away",note:"Away"}};label="Out of town"}
   else if(act==="out"){val={custom:{name:"Eating out",cat:"out",note:"Eating out"}};label="Eating out"}
@@ -1370,6 +1403,11 @@ function drawSheet(){
     wireNope(cur,m.name);
     const snap=p.recipe?(byId(p.recipe)||p.snap):{name:m.name,url:m.url,cats:[(p.custom&&p.custom.cat)||"other"],source:"custom"};
     wireHeart(cur,{...snap,name:m.name});s.append(cur)}
+  if(date>=startOfToday()&&shuffleable(p)){
+    const sb=el(`<button class="btn ghost small shuf-one" type="button">🔀 ${m?"Shuffle this night":"Pick one for me"}</button>`);
+    sb.onclick=()=>{const b=shuffleUndoData([k]);if(!shuffleNight(k)){toast("Nothing else fits this night");return}
+      scheduleSave();drawSheet();toastUndo(`Now: ${(mealOf(state.plan[k])||{}).name||"new pick"}`,()=>{restoreShuffle(b);drawSheet()})};
+    s.append(sb)}
 
   if(rule&&rule.quick.length){
     s.append(el(`<h3>${esc(rule.label)}</h3>`));const q=el(`<div class="quick"></div>`);
@@ -1773,7 +1811,9 @@ const SECTIONS={
   sides:{title:"Sides",desc:"Quick picks for Add a side. Pins from your sides boards show up there too.",draw:b=>b.append(listEditor(S.sides,"e.g. Cornbread"))},
   proteins:{title:"Proteins",desc:"The proteins you can swap between on Our meals dinners. Fill empty days never puts the same protein two nights in a row.",draw:b=>b.append(listEditor(S.proteins,"e.g. Tofu"))},
   costco:{title:"Costco",desc:"The Costco run card on Home suggests next month's protein from what you planned this month. Staples always show on the list.",draw:drawCostcoSettings},
-  noauto:{title:"Not auto-picked",desc:"Dinners you gave a 👎. Fill empty days skips them, but you can still pick them yourself. Remove one with × to let it come back.",draw:b=>{S.noAuto=S.noAuto||[];b.append(listEditor(S.noAuto,"Add a dinner by name"))}},
+  noauto:{title:"Not auto-picked",desc:"Dinners you gave a 👎. Fill empty days skips them, but you can still pick them yourself. Remove one with × to let it come back.",draw:b=>{S.noAuto=S.noAuto||[];b.append(listEditor(S.noAuto,"Add a dinner by name"));
+    const n=Object.keys(S.shuffled||{}).length;if(n){const r=el(`<p class="muted" style="font-size:13px;margin:10px 0 0">The app also remembers ${n} dinner${n===1?"":"s"} you shuffled away from and suggests them less. <button class="btn ghost small" type="button">Forget shuffles</button></p>`);
+      r.querySelector("button").onclick=()=>{S.shuffled={};scheduleSave();r.remove();toast("Shuffle history cleared")};b.append(r)}}},
   restaurants:{title:"Eating out",desc:"Your usual restaurants. They show as one-tap choices on every night. Tap a name to fix it, or × to remove a place you don't go anymore.",draw:b=>b.append(listEditor(S.restaurants,"e.g. Chipotle"))},
   groceries:{title:"Grocery list",desc:"Things you always have at home. They go under \"Probably in your pantry\" instead of the main list.",draw:b=>b.append(listEditor(S.pantry,"e.g. Soy sauce"))},
   dessert:{title:"Dessert",desc:"Choose which nights show Add dessert.",draw:drawDessert},
@@ -1945,6 +1985,7 @@ function migrate(){
     if(!t.color||OLD_COLORS.includes(t.color.toUpperCase()))t.color=({tacos:"#FE9179",pizza:"#B89D47",big:"#355E58"})[t.id]||THEME_COLORS[(i*5)%THEME_COLORS.length]});
   if(!Array.isArray(S.restaurants))S.restaurants=[];
   if(!Array.isArray(S.noAuto))S.noAuto=[];
+  if(!S.shuffled||typeof S.shuffled!=="object"||Array.isArray(S.shuffled))S.shuffled={};
   if(!Array.isArray(S.myDinners))S.myDinners=[{name:"Leftovers",url:""}];
   if(!S.sectionOrder.includes("mydinners")){const i=S.sectionOrder.indexOf("restaurants");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"mydinners")}
   if(!S.sectionOrder.includes("restaurants")){const i=S.sectionOrder.indexOf("sides");S.sectionOrder.splice(i>-1?i+1:S.sectionOrder.length,0,"restaurants")}
@@ -2205,7 +2246,7 @@ $("#autofill").onclick=()=>{let n=0,used=0;
     let i=state.holding.findIndex(h=>fits(h)&&!near.some(x=>sameProteinFamily(x,proteinKey(h.name))));
     if(i<0)i=state.holding.findIndex(fits);
     if(i>-1){const h=state.holding.splice(i,1)[0];putMeal(key(d),h.val);n++;used++;return}
-    const v=autoPick(d);if(v){setPlan(d,v);n++}});
+    const v=autoPick(d);if(v){setPlan(d,{...v,auto:true});n++}});
   refresh();scheduleSave();
   toast(n?`Filled ${n} night${n===1?"":"s"}${used?`, including ${used} from your upcoming rotation`:""}. Tap any night to swap.`:openDays().length?"Every night already has a dinner":"These days are already past")};
 $("#clearMonth").onclick=async()=>{
