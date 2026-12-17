@@ -707,7 +707,7 @@
   <button role="tab" data-tab="plan" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 11h8M8 15h5"/></svg>Plan</button>
   <button role="tab" data-tab="pinterest" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/></svg>Pinterest</button>
   <button role="tab" data-tab="mine" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7q1-2 0-4M14 7q1-2 0-4"/></svg>Meals</button>
-  <button role="tab" data-tab="reels" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9 L15 12 L10 15Z"/></svg>Reels<span class="count" id="reelCount"></span></button>
+  <button role="tab" data-tab="reels" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9 L15 12 L10 15Z"/></svg>Reels</button>
 
 </nav>
 
@@ -722,7 +722,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17f";
+const APP_VERSION="2026-12-17g";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -1122,7 +1122,7 @@ function renderReels(){
   $("#reelsIntro").textContent=`Reels ${namesList(S.members)} share from your phones land here, newest first. Tap one to watch it. Tap Pick a night to plan it.`;
   const box=$("#reels");box.innerHTML="";
   const list=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r)));
-  $("#reelCount").textContent=recentReels().length||"";
+  /* no number on the Reels tab: it looked like a notification that never cleared */
   list.sort((a,b)=>(a.added||"").localeCompare(b.added||""));
   if(!list.length){box.innerHTML=`<p class="muted">No new reels. When he shares one, it shows up here.</p>`;return}
   list.slice().reverse().forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);const c=card(r,{reel:true});w.append(c);
