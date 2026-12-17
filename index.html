@@ -591,7 +591,7 @@
       <button class="search-btn" id="heroSearch" aria-label="Search your Pinterest boards">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       </button>
-      <button class="search-btn gear-btn" id="heroSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+      <button class="search-btn gear-btn" id="heroSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" d="M20.25 10.43 L22.94 10.83 L22.94 13.17 L20.25 13.57 L19.60 15.58 L21.54 17.48 L20.16 19.38 L17.75 18.12 L16.05 19.36 L16.50 22.04 L14.26 22.76 L13.05 20.33 L10.95 20.33 L9.74 22.76 L7.50 22.04 L7.95 19.36 L6.25 18.12 L3.84 19.38 L2.46 17.48 L4.40 15.58 L3.75 13.57 L1.06 13.17 L1.06 10.83 L3.75 10.43 L4.40 8.42 L2.46 6.52 L3.84 4.62 L6.25 5.88 L7.95 4.64 L7.50 1.96 L9.74 1.24 L10.95 3.67 L13.05 3.67 L14.26 1.24 L16.50 1.96 L16.05 4.64 L17.75 5.88 L20.16 4.62 L21.54 6.52 L19.60 8.42Z M12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z"/></svg></button>
       <svg class="art" viewBox="0 0 360 300" aria-hidden="true">
         <path d="M120 70 C150 20 220 30 240 80 C260 130 200 160 170 150 C130 140 95 115 120 70Z" fill="#44706A"/>
         <path d="M250 40 C290 20 340 50 330 100 C320 140 280 130 265 110 C245 85 225 55 250 40Z" fill="#2C4F4A"/>
@@ -1140,6 +1140,42 @@ $("#addPicks").onclick=()=>{
 };
 
 
+/* ================= Reel cover pictures =================
+   The recipe reader script (mode=thumb) finds a reel's cover picture. TikTok almost always works;
+   Instagram/Facebook only sometimes. Pictures are remembered on the phone; Instagram's picture links
+   expire, so they're looked up again after a few days. Reels with no picture keep the colored tile. */
+const THUMB_KEEP=4*864e5,THUMB_RETRY=864e5;
+const GENERIC_REEL=/^(instagram|tiktok|facebook|shared) reel$/i;
+function reelTitle(t){   /* 'Name on Instagram: "Garlic butter shrimp 🍤 #dinner…"' → 'Garlic butter shrimp' */
+  let x=String(t||"").replace(/^.*?\bon (instagram|tiktok|facebook)\s*[:|-]?\s*/i,"").replace(/^["“]|["”]$/g,"");
+  x=x.split(/[#\n]|[.!?](\s|$)|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u)[0].trim();
+  if(x.length<4||/^(instagram|tiktok|facebook|reels?|video)$/i.test(x))return"";
+  return x.length>50?x.slice(0,50).replace(/\s+\S*$/,"")+"…":x;
+}
+function applyThumbs(){
+  const c=store.get("thumbs",{});let changed=false;
+  ALL.forEach(r=>{if(r.source!=="reel"||!r.url)return;const t=c[r.url];if(!t||!t.img)return;
+    if(r.img!==t.img){r.img=t.img;changed=true}
+    if(GENERIC_REEL.test(r.name)&&t.title){const n=reelTitle(t.title);if(n&&n!==r.name){r.name=n;changed=true}}});
+  return changed;
+}
+let thumbRun=null;
+function loadThumbs(){
+  if(thumbRun||!S.recipeReader)return;
+  const c=store.get("thumbs",{}),now=Date.now();
+  const todo=ALL.filter(r=>r.source==="reel"&&r.url&&!r.sample&&/^https?:/.test(r.url)&&!state.dismissed.has(reelKey(r))).filter(r=>{const t=c[r.url];
+    return !t||(t.img?now-t.at>THUMB_KEEP:now-t.at>THUMB_RETRY)}).slice(0,12);   /* a dozen at a time */
+  if(!todo.length){if(applyThumbs()){renderReels()}return}
+  thumbRun=(async()=>{
+    for(const r of todo){
+      try{const res=await fetch(`${S.recipeReader}?mode=thumb&url=${encodeURIComponent(r.url)}`);const j=await res.json();
+        const cur=store.get("thumbs",{});cur[r.url]={img:j.ok?j.img:"",title:j.ok?j.title||"":"",at:Date.now()};store.set("thumbs",cur)}
+      catch(e){}
+    }
+    if(applyThumbs()){renderReels();if($("#sheet").classList.contains("show")&&current)drawSheet()}
+  })().finally(()=>{thumbRun=null});
+}
+
 /* ================= Real pins from Pinterest =================
    Pinterest won't give a sign-in to a public web page (it needs the app's secret), so a small free
    Google script (pinterest-connector.gs) holds the secret + sign-in and hands the app the pins.
@@ -1147,7 +1183,8 @@ $("#addPicks").onclick=()=>{
 const PIN_APP_ID="1653534";
 const PIN_SCOPES="boards:read,boards:read_secret,pins:read,pins:read_secret";
 const PIN_SOURCE={dinners:"pin",veggies:"pin",sides:"sidepin",desserts:"sweetpin"};
-const PIN_REFRESH=3*3600*1000;   /* look for new pins every 3 hours (or tap Refresh pins) */
+const PIN_REFRESH=3*3600*1000;
+const boardNorm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"");   /* "Yummy 😋" = "yummy" */   /* look for new pins every 3 hours (or tap Refresh pins) */
 let pinStatus="";
 const pinsLive=()=>!!store.get("pins",null);
 function cleanPinTitle(t){
@@ -1166,7 +1203,7 @@ function applyPins(list){
   for(let i=ALL.length-1;i>=0;i--)if(["pin","sidepin","sweetpin"].includes(ALL[i].source))ALL.splice(i,1);
   let n=0;
   (list||[]).forEach(p=>{
-    const b=S.boardList.find(x=>x.name.trim().toLowerCase()===String(p.b||"").trim().toLowerCase());if(!b)return;
+    const b=S.boardList.find(x=>boardNorm(x.name)===boardNorm(p.b));if(!b)return;
     const name=pinName(p);
     let cats=b.use==="veggies"?["veggie"]:b.use==="sides"?["side"]:b.use==="desserts"?["sweet"]:classify(name);
     if(b.use==="dinners"&&cats[0]==="other"&&p.d){const c=classify(p.d);if(c.some(x=>DINNER_CATS.includes(x)))cats=c}
@@ -1192,8 +1229,10 @@ function loadPins(force){
       const j=await pinCall({action:"pins",boards:S.boardList.map(b=>b.name).join("|")});
       const at=Date.now();store.set("pins",{at,pins:j.pins||[]});
       const n=applyPins(j.pins||[]);
-      const found=(j.boards||[]).map(b=>b.name.toLowerCase()),missing=S.boardList.filter(b=>!found.includes(b.name.trim().toLowerCase())).map(b=>b.name);
-      pinStatus=`connected ✓ ${n} pin${n===1?"":"s"} · updated ${new Date(at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${missing.length?` · couldn't find ${missing.map(m=>`"${m}"`).join(", ")} (check the spelling)`:""}`;
+      const found=(j.boards||[]).map(b=>boardNorm(b.name)),missing=S.boardList.filter(b=>!found.includes(boardNorm(b.name))).map(b=>b.name);
+      const per=S.boardList.filter(b=>found.includes(boardNorm(b.name))).map(b=>`${b.name} ${ALL.filter(r=>r.board===b.name).length}`).join(", ");
+      const others=(j.all||[]).filter(n=>!S.boardList.some(b=>boardNorm(b.name)===boardNorm(n)));
+      pinStatus=`connected ✓ ${n} pin${n===1?"":"s"} (${per}) · updated ${new Date(at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${missing.length?` · couldn't find ${missing.map(m=>`"${m}"`).join(", ")}${others.length?`. Boards Pinterest sent: ${others.join(", ")}`:" (Pinterest didn't send it. Is it your own board, not a group board?)"}`:""}`;
       renderBoards();renderPins();renderHome();if($("#tab-settings")&&!$("#tab-settings").hidden)renderSettings();
       return n;
     }catch(e){pinStatus="not working: "+e.message;if($("#tab-settings")&&!$("#tab-settings").hidden)renderSettings();throw e}
@@ -2463,7 +2502,7 @@ async function loadReelSheet(){
     if(!link||ALL.some(x=>x.source==="reel"&&x.url===link))return;
     const plat=/tiktok/i.test(link)?"TikTok":/facebook|fb\./i.test(link)?"Facebook":/instagram/i.test(link)?"Instagram":"Link";
     add((what||"").trim()||(plat==="Link"?"Shared reel":plat+" reel"),"reel",30,{from:(by||"").trim(),platform:plat,url:link.trim(),added:parseStamp(ts),fromSheet:true});n++});
-  renderReels();renderHome();
+  applyThumbs();renderReels();renderHome();loadThumbs();
   return n;
 }
 
@@ -2563,7 +2602,7 @@ async function syncNow(first){
 const busy=()=>$("#sheet").classList.contains("show")||!!document.querySelector(".confirm-wrap")||!!drag;   /* a night or a confirm box is open */
 function onResume(){
   if(!onAppSite())return;
-  if(S.pinConnector&&!pinsLive())loadPins(false).catch(()=>{});   /* just connected in Safari? fetch the pins here too */
+  if(S.pinConnector)loadPins(false).catch(()=>{});   /* new pins: checks when the app comes back on screen (at most every 3 hours) */
   if(Date.now()-lastSync<3000)return;                        /* just checked */
   if(busy())return;                                          /* don't swap the plan out from under an open night */
   /* sign-in about to run out (or already out): refresh it now, while nothing is open */
@@ -2596,6 +2635,7 @@ function needSignInToSave(){
   state.ingr=store.get("ingr",{});
   migrate();
   applyCachedPins();   /* real pins saved on this phone show right away */
+  applyThumbs();
   const pinBack=readPinRedirect();
   lastSaved=JSON.stringify(snapshot());
   $("#splashHello").textContent=`Hi, ${famShort()}`;
@@ -2608,6 +2648,7 @@ function needSignInToSave(){
   /* save after anything changes */
   ["click","input","change"].forEach(ev=>document.addEventListener(ev,()=>setTimeout(scheduleSave,0)));
   if(!pinBack)loadPins(false).catch(()=>{});   /* new pins every few hours */
+  loadThumbs();
   if(!onAppSite()){setStatus("Preview");return}
   if(signedIn()){
     if(justSigned||!store.get("hint",""))rememberAccount();
