@@ -135,6 +135,14 @@
   .sheet h3{font-size:15px;margin:20px 0 8px}
   .shuf-one{margin-top:10px}
   .pin-q{margin:0 0 10px}
+  .more-pins.tab-link{width:100%;border:0;text-align:left;font:inherit;font-weight:700;background:var(--primary);color:#fff}
+  .more-pins.tab-link small{color:rgba(255,255,255,.8)}
+  .pick-for{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:16px;padding:10px 10px 10px 14px;margin-bottom:12px;font-weight:600}
+  .pick-for span{flex:1}.pick-for .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+  #calendar.swipe-l{animation:swl .22s ease-out}#calendar.swipe-r{animation:swr .22s ease-out}
+  @keyframes swl{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+  @keyframes swr{from{transform:translateX(-40px);opacity:.4}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){#calendar.swipe-l,#calendar.swipe-r{animation:none}}
   .more-pins{display:block;margin-top:12px;padding:12px 14px;border-radius:var(--r-sm);background:var(--mist);color:var(--primary);font-weight:700;text-decoration:none}
   .more-pins small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
   .pin-q input{width:100%;-webkit-appearance:none;appearance:none;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:11px 16px;font-size:16px;color:var(--ink)}
@@ -665,6 +673,7 @@
 
   <!-- ================= PINTEREST ================= -->
   <section id="tab-pinterest" class="page" hidden>
+    <div class="pick-for" id="pickFor" hidden><span id="pickForTx"></span><button class="btn small" type="button" id="pickForX">Cancel</button></div>
     <div class="page-head"><h1>Pinterest</h1><p id="pinNote">Browse and search your boards without leaving the app.</p></div>
     <label class="searchbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input type="search" id="pinSearch" placeholder="Search your boards, e.g. shrimp" aria-label="Search your boards" autocomplete="off"></label>
@@ -732,7 +741,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17i";
+const APP_VERSION="2026-12-17j";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -1111,6 +1120,8 @@ function card(r,{reel=false}={}){
   b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
   wireHeart(b,r);
   const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
+    if(state.pickFor&&r.source!=="reel"){const d=parseKey(state.pickFor);state.pickFor=null;setPlan(d,{recipe:r.id});scheduleSave();
+      state.sel=d;state.cursor=new Date(d);switchTab("plan");toast(`${r.name} · ${fmtLong(d)} ✓`);return}
     pickNight({name:r.name,val:{recipe:r.id},img:r.img,color:colorOfRecipe(r),url:r.url,reel:r.source==="reel",platform:r.platform,src:r.source==="reel"?`${r.platform} reel${r.from?`, from ${r.from}`:""}`:[r.board,r.mins?mins(r.mins):""].filter(Boolean).join(" · ")})};
   /* Reels tab: tapping the card opens the reel (Instagram, TikTok…); picking it uses the button underneath */
   const act=reel&&r.url?()=>{const a=b.querySelector(".open");a?a.click():window.open(r.url,"_blank")}:pick;
@@ -1120,6 +1131,7 @@ function card(r,{reel=false}={}){
   return b;
 }
 function renderPins(){
+  const pf=$("#pickFor");pf.hidden=!state.pickFor;if(state.pickFor)$("#pickForTx").textContent=`Tap a pin for ${fmtLong(parseKey(state.pickFor))}`;
   $("#pinNote").textContent=pinsLive()?"Your real boards, straight from Pinterest. Tap a pin to plan it.":"Example pins for now. Connect Pinterest in Settings (gear on Home) to see yours.";
   const q=state.q.trim().toLowerCase();
   let list=boardPins();
@@ -1131,6 +1143,7 @@ function renderPins(){
   if(!list.length){box.append(el(`<p class="empty-note">No pins match${q?` "${esc(state.q.trim())}"`:""} here. Try All boards or another word.</p>`));return}
   list.forEach(r=>box.append(card(r)));
 }
+$("#pickForX").onclick=()=>{const k=state.pickFor;state.pickFor=null;switchTab("plan");if(k)openDay(parseKey(k))};
 $("#pinSearch").addEventListener("input",e=>{state.q=e.target.value;renderPins()});
 function renderReels(){
   const sel=$("#reelBy"),keep=sel.value;sel.innerHTML=S.members.map(m=>`<option>${esc(m)}</option>`).join("");if(S.members.includes(keep))sel.value=keep;
@@ -1246,12 +1259,20 @@ function cleanPinTitle(t){
   out=out.replace(/^[,&+\-–\s]+|[,&+\-–!.\s]+$/g,"").replace(/\s+/g," ");
   if(out.length>42){const w=out.split(/\s+(?:with|served with|topped with)\s+|,\s+/i)[0];if(w.split(" ").length>=2)out=w}
   if(out.length<3)out=cleanPinTitleOld(t);
-  return (out.charAt(0).toUpperCase()+out.slice(1)).slice(0,60);
+  if(out.length>40){const w=out.slice(0,40);out=w.slice(0,w.lastIndexOf(" ")>20?w.lastIndexOf(" "):40).replace(/\s+(and|with|in|&|,)$/i,"")}
+  return out.charAt(0).toUpperCase()+out.slice(1);
+}
+/* No title on the pin: "This easy slow cooker potato soup is creamy and ready in 30 minutes…" → "Potato soup" */
+function descDish(d){
+  let s=String(d||"").replace(/#\w+/g," ").split(/[.!?\n]/)[0].trim();if(!s)return"";
+  s=s.replace(/^(this|these|my|our|the|try|make|meet)\s+/i,"");
+  s=s.split(/\s+(is|are|was|that|which|made|makes|will|comes|takes|has|you'll|you will|perfect|ready|loaded|packed)\s+/i)[0];
+  return cleanPinTitle(s);
 }
 function pinName(p){
   const own=(S.pinNames||{})[p.id];if(own)return own;   /* a name you gave it yourself always wins */
   const t=cleanPinTitle(p.t);if(t)return t;
-  const d=String(p.d||"").split(/[.!?\n]/)[0].trim();if(d)return d.slice(0,70);
+  const d=descDish(p.d);if(d)return d;
   return`Pin from ${p.b}`;
 }
 /* Swap the example pins for the real ones */
@@ -1420,8 +1441,8 @@ $("#selbar").onclick=async e=>{const a=e.target.closest("[data-a]");if(!a)return
   exitSelect();scheduleSave();renderHome();
   toastUndo(val?`${label} on ${ks.length} day${ks.length===1?"":"s"}`:`Cleared ${ks.length} day${ks.length===1?"":"s"}`,()=>{before.forEach(([k,v])=>{if(v)state.plan[k]=v;else delete state.plan[k]});afterMove("")})};
 /* ================= Day sheet ================= */
-let showAll=false,current=null,pinQ="";
-function openDay(d){showAll=false;pinQ="";current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
+let showAll=false,current=null,pinQ="",sheetSeed=Math.random();
+function openDay(d){showAll=false;pinQ="";sheetSeed=Math.random();current=d;state.mineQ="";state.mineAll=false;drawSheet();$("#scrim").classList.add("show");$("#sheet").classList.add("show");$("#sheet").scrollTop=0}
 function closeSheet(){$("#scrim").classList.remove("show");$("#sheet").classList.remove("show");refresh();if(typeof pendingPush!=="undefined"&&pendingPush)setTimeout(()=>{scheduleSave();needSignInToSave()},300)}
 /* Every sheet gets an × in the top right and a "more below" fade while there's more to scroll */
 function finishSheet(s){
@@ -1491,7 +1512,7 @@ function drawSheet(){
     const sb=el(`<div class="addrow pin-q"><input type="search" placeholder="Search Pinterest, e.g. orzo" aria-label="Search your Pinterest dinners" value="${esc(pinQ)}"></div>`);
     const opts=el(`<div class="opts"></div>`);
     const drawOpts=()=>{opts.innerHTML="";const q=pinQ.trim().toLowerCase();
-      const list=q?candidatesFor(date,true).filter(r=>q.split(/\s+/).every(w=>r.name.toLowerCase().includes(w))):cands;
+      const list=q?candidatesFor(date,true).filter(r=>q.split(/\s+/).every(w=>r.name.toLowerCase().includes(w))).slice(0,30):topTen(cands,date,p);
       if(q&&!list.length)opts.append(el(`<p class="muted" style="grid-column:1/-1;margin:4px 0">No Pinterest dinner matches "${esc(pinQ.trim())}".</p>`));
       list.forEach(r=>{
         const sel=p&&p.recipe===r.id;
@@ -1499,11 +1520,13 @@ function drawSheet(){
         b.onclick=()=>{pinQ="";setPlan(date,{recipe:r.id});drawSheet()};opts.append(b)});
       more.href=morePinsUrl(pinQ.trim());more.querySelector("span").textContent=pinQ.trim()?`Search Pinterest for "${pinQ.trim()}"`:"See your board on Pinterest";
       updateMore()};
+    const tabLink=el(`<button class="more-pins tab-link" type="button"><small>Want to look through everything?</small><span>Explore all your pins on the Pinterest tab ›</span></button>`);
+    tabLink.onclick=()=>{state.pickFor=k;closeSheet();switchTab("pinterest");};
     const more=el(`<a class="more-pins" target="_blank" rel="noopener"><small>Not seeing what you want?</small><span></span> ↗</a>`);
     more.onclick=()=>store.set("pinsAway",Date.now());   /* coming back: look for pins you just saved */
     const qi=sb.querySelector("input");qi.oninput=()=>{pinQ=qi.value;drawOpts()};
     s.append(sb);drawOpts();
-    s.append(opts);s.append(more);
+    s.append(opts);s.append(tabLink);s.append(more);
     if(rule){const t=el(`<button class="btn ghost small" style="margin-top:10px">${showAll?`Back to ${esc(rule.short)} picks`:"Break the rule this week"}</button>`);t.onclick=()=>{showAll=!showAll;drawSheet()};s.append(t)}
   }
 
@@ -2377,6 +2400,14 @@ const step=dir=>{
   else{const c=state.cursor;state.cursor=new Date(c.getFullYear(),c.getMonth()+dir,1)}
   renderPlan();renderTray()};
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+/* Swipe: finger right-to-left = next week, left-to-right = last week (a quick flick; holding still to drag a dinner isn't a swipe) */
+(()=>{const cal=$("#calendar");let sx=0,sy=0,st=0,on=false;
+  cal.addEventListener("touchstart",e=>{if(e.touches.length>1){on=false;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();on=true},{passive:true});
+  cal.addEventListener("touchend",e=>{if(!on)return;on=false;if(drag||Date.now()-justDragged<400)return;
+    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Date.now()-st<700&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6){const dir=dx<0?1:-1;step(dir);
+      cal.classList.remove("swipe-l","swipe-r");void cal.offsetWidth;cal.classList.add(dir>0?"swipe-l":"swipe-r")}},{passive:true});
+})();
 $("#todayBtn").onclick=()=>{const t=new Date();state.sel=t;state.cursor=state.view==="week"?t:new Date(t.getFullYear(),t.getMonth(),1);renderPlan()};
 document.querySelectorAll("#viewSeg button").forEach(b=>b.onclick=()=>{state.view=b.dataset.v;
   state.cursor=state.view==="month"?new Date(state.sel.getFullYear(),state.sel.getMonth(),1):new Date(state.sel);renderPlan();renderTray()});
@@ -2403,6 +2434,7 @@ function downloadIcs(){
 
 const TABS=["home","plan","pinterest","mine","reels","settings"];
 function switchTab(t,page){
+  if(t!=="pinterest")state.pickFor=null;
   if(t==="settings")state.setPage=page||null;
   if(t!=="plan"&&state.selecting)exitSelect();
   if(t==="favs"){store.set("mealsView","favs");t="mine"}   /* anything that used to open Favorites opens Meals → Favorites */
@@ -2740,6 +2772,14 @@ async function syncNow(first){
 }
 const busy=()=>$("#sheet").classList.contains("show")||!!document.querySelector(".confirm-wrap")||!!drag;   /* a night or a confirm box is open */
 /* "Not seeing what you want?" link: a search on Pinterest, or your dinners board (opens the Pinterest app if it's installed) */
+/* The night sheet shows 10 ideas: your likely favorites first (same weighting as Fill empty days), mixed a little each time you open it */
+function topTen(list,date,p){
+  const hist=historyCounts(),cur=p&&p.recipe;
+  const rnd=id=>{let h=Math.floor(sheetSeed*1e9);for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return((h>>>0)%1000)/1000};
+  const sorted=list.map(r=>({r,w:pickWeight(r.name,hist)*(isNope(r.name)?.1:1)*(.5+rnd(r.id))})).sort((a,b)=>b.w-a.w).map(x=>x.r);
+  const top=sorted.slice(0,10);const c=cur&&list.find(r=>r.id===cur);if(c&&!top.includes(c))top.unshift(c);
+  return top;
+}
 function morePinsUrl(q){
   if(q)return`https://www.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`;
   const b=S.boardList.find(x=>x.use==="dinners"),u=(S.pinUser||"").trim();
