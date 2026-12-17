@@ -731,6 +731,8 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
+/* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
+const APP_VERSION="2026-12-17c";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -1815,6 +1817,7 @@ function renderSettings(){
     up.onclick=()=>move(-1);down.onclick=()=>move(1);
     sec.draw(card);body.append(card);
   });
+  body.append(el(`<p class="muted" style="text-align:center;font-size:12px;margin:18px 0 6px">App version ${APP_VERSION}</p>`));
 }
 function drawNights(box){
   const nights=el(`<div class="nights"></div>`);
@@ -2623,9 +2626,28 @@ function needSignInToSave(){
   pendingPush=false;quietSignIn();
 }
 
+/* ---- New version check ----
+   After an upload, GitHub takes a few minutes to start handing out the new copy. The app peeks at the
+   copy on GitHub (with a one-off address so no stale copy is used) and, once it's newer, shows a bar to tap. */
+let lastVersionCheck=0;
+async function checkForUpdate(){
+  if(!onAppSite()||Date.now()-lastVersionCheck<60000)return;lastVersionCheck=Date.now();
+  try{const r=await fetch(`${APP_URL}?vcheck=${Date.now()}`,{cache:"no-store"});const t=await r.text();
+    const m=t.match(/const APP_VERSION="([^"]+)"/);
+    if(m&&m[1]!==APP_VERSION&&m[1]>APP_VERSION)showUpdateBar(m[1])}catch(e){}
+}
+function showUpdateBar(v){
+  if($("#updateBar"))return;
+  const b=el(`<button id="updateBar" type="button" style="position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:60;border:0;border-radius:999px;padding:10px 18px;background:#EC7F63;color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.18)">New version ready · Tap to update</button>`);
+  b.onclick=()=>{b.textContent="Updating…";scheduleSave();
+    const q=new URLSearchParams(location.search);q.set("v",v);location.replace(location.pathname+"?"+q)};   /* a fresh address skips the old cached copy */
+  document.body.append(b);
+}
+
 /* ---- Start up ---- */
 (async()=>{
   const q=new URLSearchParams(location.search);
+  if(q.has("v")){q.delete("v");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash);toast(`Updated to the newest version`)}
   /* Invite link (?sheet=…) stays in the address so "Add to Home Screen" keeps it:
      the Home Screen app has its own storage, separate from Safari's */
   if(q.get("sheet")){G.sheetId=q.get("sheet");store.set("sheetId",G.sheetId)}
@@ -2655,7 +2677,9 @@ function needSignInToSave(){
     await syncNow(true);
   }else if(!quietSignIn())setStatus(G.everSigned?"Sign in to sync":"Sign in with Google",signIn);
   /* Coming back to the app (from another app or the Home Screen): check for the other phone's changes */
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")onResume()});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){onResume();checkForUpdate()}});
+  setTimeout(checkForUpdate,4000);
+  setInterval(()=>{if(document.visibilityState==="visible")checkForUpdate()},5*60000);   /* while open: every 5 minutes */
   window.addEventListener("pageshow",e=>{if(e.persisted)onResume()});
 })();
 </script>
