@@ -376,6 +376,17 @@
   .sheet{z-index:12}.scrim{z-index:11}
   .sheet h2{font-family:var(--head)}
   .settings .set{background:var(--card);border:0}
+  .set-gh{margin:18px 6px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .set-menu{background:var(--card);border-radius:18px;overflow:hidden}
+  .set-row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 14px;text-align:left;color:var(--ink);font:inherit}
+  .set-row + .set-row{border-top:1px solid var(--line)}
+  .set-row .si{flex:none;width:34px;height:34px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center}
+  .set-row .si svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .set-row .st{flex:1;min-width:0}
+  .set-row b{display:block;font-weight:600;font-size:16px}
+  .set-row small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .set-row small.ok{color:#2E7D5B}.set-row small.warn{color:#C0563B}
+  .set-row .chev{color:#A9B5AF;font-size:22px;line-height:1}
   .paste{border-radius:18px}
 
   [hidden]{display:none!important}
@@ -686,7 +697,7 @@
   <!-- ================= SETTINGS ================= -->
   <section id="tab-settings" class="page settings" hidden>
     <button class="back" id="settingsBack">‹ Home</button>
-    <div class="page-head"><h1>Settings</h1><p>Changes save automatically as you go. <span class="saved" id="settingsSaved" role="status"></span></p></div>
+    <div class="page-head"><h1 id="settingsTitle">Settings</h1><p id="settingsNote">Changes save automatically as you go. <span class="saved" id="settingsSaved" role="status"></span></p></div>
     <div id="settingsBody"></div>
   </section>
 </div>
@@ -711,7 +722,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17e";
+const APP_VERSION="2026-12-17f";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -1048,7 +1059,7 @@ function renderHome(){
     const ic=THEME_ICONS[r.cat]||THEME_ICONS.other;
     const c=el(`<button class="cat" style="--c:${r.color};--b:color-mix(in srgb,${r.color} 78%,${inkOn(r.color)==="#fff"?"#000":"#fff"});--ink:${inkOn(r.color)}"><svg viewBox="0 0 26 26">${ic}</svg><b>${esc(r.label)}<small>Every ${DAYNAMES[dow]}</small></b></button>`);
     c.onclick=()=>{state.view="week";state.cursor=now;state.sel=addDays(weekStartOf(now),dow);switchTab("plan")};cards.append(c)});
-  const add=el(`<button class="cat add"><b>+ Add a<br>theme night</b></button>`);add.onclick=()=>switchTab("settings");cards.append(add);
+  const add=el(`<button class="cat add"><b>+ Add a<br>theme night</b></button>`);add.onclick=()=>switchTab("settings","nights");cards.append(add);
   renderCostcoCard();
   const reels=recentReels().length,hr=$("#homeReels");   /* counts reels shared in the last 2 weeks */
   hr.hidden=!reels;hr.textContent=`${reels} new reel idea${reels===1?"":"s"} shared`;
@@ -1822,20 +1833,56 @@ const SECTIONS={
     b.append(el(`<label style="display:block;margin-top:6px;font-size:13px;font-weight:700">People who share reel ideas</label>`));b.append(listEditor(S.members,"Add a name",()=>{renderReels();renderHome()}))}},
   google:{title:"Google",desc:"Signing in saves your plan to a Google Sheet so every phone sees the same plan, and lets Send to Skylight add dinners to your calendar.",draw:drawGoogle}
 };
+/* Settings = a short grouped menu (like iPhone Settings). Each row opens its own page with ‹ Settings back. */
+const SVGI=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SET_GROUPS=[
+  {title:"Your week",pages:[
+    {id:"nights",title:"Theme nights",secs:["nights"],icon:SVGI('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+      sum:()=>Object.keys(S.nights).sort().map(i=>(themeById(S.nights[i].theme)||{}).name).filter(Boolean).join(", ")||"None set"},
+    {id:"prep",title:"Meal prep",secs:["prep"],icon:SVGI('<path d="M5 11h14a7 7 0 0 1-14 0z"/><path d="M9 7q1-2 0-4M14 7q1-2 0-4"/>'),
+      sum:()=>`${DAYNAMES[S.prepDay]||"Sunday"} · ${(S.prepStart||[]).length} task${(S.prepStart||[]).length===1?"":"s"}`},
+    {id:"dessert",title:"Dessert nights",secs:["dessert"],icon:SVGI('<path d="M7 10a5 5 0 0 1 10 0z"/><path d="M7 10l5 11 5-11"/>'),
+      sum:()=>S.dessertDays.length?[...S.dessertDays].sort((a,b)=>((a+6)%7)-((b+6)%7)).map(i=>DAYNAMES[i].slice(0,3)).join(", "):"None"}]},
+  {title:"Food lists",pages:[
+    {id:"lists",title:"Veggies, sides and proteins",secs:["veggies","sides","proteins"],icon:SVGI('<path d="M7 20c-2-5 1-11 7-13l3 3c-2 6-8 9-10 10z"/><path d="M14 7l3-4M17 10l4-1"/>'),
+      sum:()=>`${S.veggies.length} veggies · ${S.sides.length} sides · ${S.proteins.length} proteins`},
+    {id:"restaurants",title:"Eating out",secs:["restaurants"],icon:SVGI('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/>'),
+      sum:()=>`${S.restaurants.length} restaurant${S.restaurants.length===1?"":"s"}`},
+    {id:"noauto",title:"Not auto-picked",secs:["noauto"],icon:SVGI('<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>'),
+      sum:()=>`${(S.noAuto||[]).length} dinner${(S.noAuto||[]).length===1?"":"s"}`}]},
+  {title:"Shopping",pages:[
+    {id:"shop",title:"Grocery list and Costco",secs:["groceries","costco"],icon:SVGI('<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'),
+      sum:()=>`${S.pantry.length} pantry item${S.pantry.length===1?"":"s"}`}]},
+  {title:"Accounts",pages:[
+    {id:"boards",title:"Pinterest",secs:["boards"],icon:SVGI('<circle cx="12" cy="12" r="8.5"/><path d="M11 8.5c3-1 5 .5 4.5 3s-3 3-4 1.5M11.5 10l-2.5 10"/>'),
+      sum:()=>/^connected/.test(pinStatus)?"Connected":S.pinConnector?"Not loading":"Not connected",ok:()=>/^connected/.test(pinStatus)},
+    {id:"google",title:"Google and family",secs:["google","family"],icon:SVGI('<circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 13.5c3 0 5 2 5 5"/>'),
+      sum:()=>signedIn()?"Signed in":"Not signed in",ok:()=>signedIn()}]}
+];
+const setPageById=id=>SET_GROUPS.flatMap(g=>g.pages).find(p=>p.id===id);
+state.setPage=null;
+function openSetPage(id){state.setPage=id;renderSettings();window.scrollTo(0,0)}
 function renderSettings(){
-  const body=$("#settingsBody");body.innerHTML="";
-  S.sectionOrder=S.sectionOrder.filter(id=>SECTIONS[id]).concat(Object.keys(SECTIONS).filter(id=>!S.sectionOrder.includes(id)));
-  S.sectionOrder.forEach((id,i)=>{
-    const sec=SECTIONS[id];
-    const card=el(`<div class="set"><div class="set-head"><h3>${sec.title}</h3><span class="mv">
-      <button class="icon-btn sm" aria-label="Move ${sec.title} up" ${i===0?"disabled":""}>↑</button>
-      <button class="icon-btn sm" aria-label="Move ${sec.title} down" ${i===S.sectionOrder.length-1?"disabled":""}>↓</button></span></div>${sec.desc?`<p>${sec.desc}</p>`:""}</div>`);
-    const [up,down]=card.querySelectorAll(".mv button");
-    const move=dir=>{const o=S.sectionOrder,j=i+dir;[o[i],o[j]]=[o[j],o[i]];renderSettings();body.querySelectorAll(".set")[j].querySelector(".mv button:not([disabled])").focus()};
-    up.onclick=()=>move(-1);down.onclick=()=>move(1);
-    sec.draw(card);body.append(card);
-  });
-  body.append(el(`<p class="muted" style="text-align:center;font-size:12px;margin:18px 0 6px">App version ${APP_VERSION}</p>`));
+  const body=$("#settingsBody"),pg=state.setPage&&setPageById(state.setPage);body.innerHTML="";
+  $("#settingsBack").textContent=pg?"‹ Settings":"‹ Home";
+  $("#settingsTitle").textContent=pg?pg.title:"Settings";
+  $("#settingsNote").hidden=!!pg;
+  if(!pg){
+    SET_GROUPS.forEach(g=>{
+      body.append(el(`<p class="set-gh">${esc(g.title)}</p>`));
+      const box=el(`<div class="set-menu"></div>`);
+      g.pages.forEach(p=>{let sm="";try{sm=p.sum()}catch(e){}
+        const okc=p.ok?(p.ok()?" ok":" warn"):"";
+        const r=el(`<button class="set-row" type="button"><span class="si">${p.icon}</span><span class="st"><b>${esc(p.title)}</b><small class="${okc}">${esc(sm)}</small></span><span class="chev" aria-hidden="true">›</span></button>`);
+        r.onclick=()=>openSetPage(p.id);box.append(r)});
+      body.append(box)});
+    body.append(el(`<p class="muted" style="text-align:center;font-size:12px;margin:18px 0 6px">App version ${APP_VERSION}</p>`));
+    return;
+  }
+  pg.secs.forEach(id=>{const sec=SECTIONS[id];if(!sec)return;
+    const solo=pg.secs.length===1;
+    const card=el(`<div class="set">${solo?"":`<h3>${sec.title}</h3>`}${sec.desc?`<p>${sec.desc}</p>`:""}</div>`);
+    sec.draw(card);body.append(card)});
 }
 function drawNights(box){
   const nights=el(`<div class="nights"></div>`);
@@ -2229,7 +2276,7 @@ function drawGrocery(gk,items,missing,nMeals){
 }
 
 $("#heroSettings").onclick=()=>switchTab("settings");
-$("#settingsBack").onclick=()=>switchTab("home");
+$("#settingsBack").onclick=()=>state.setPage?openSetPage(null):switchTab("home");
 $("#groceryBtn").onclick=openGrocery;
 $("#homeGrocery").onclick=()=>{const t=new Date();state.view="week";state.cursor=t;openGrocery()};
 
@@ -2269,7 +2316,7 @@ document.querySelectorAll("#viewSeg button").forEach(b=>b.onclick=()=>{state.vie
    Not signed in: falls back to downloading a calendar file. */
 $("#sendSkylight").onclick=async()=>{
   if(signedIn()){await syncCalendar(skylightDays());return}
-  if(onAppSite()){toast("Sign in with Google first (Settings)");switchTab("settings");return}
+  if(onAppSite()){toast("Sign in with Google first (Settings)");switchTab("settings","google");return}
   downloadIcs();
 };
 function downloadIcs(){
@@ -2286,7 +2333,8 @@ function downloadIcs(){
 }
 
 const TABS=["home","plan","pinterest","mine","reels","settings"];
-function switchTab(t){
+function switchTab(t,page){
+  if(t==="settings")state.setPage=page||null;
   if(t!=="plan"&&state.selecting)exitSelect();
   if(t==="favs"){store.set("mealsView","favs");t="mine"}   /* anything that used to open Favorites opens Meals → Favorites */
   document.querySelectorAll(".tabbar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
@@ -2681,9 +2729,9 @@ function showUpdateBar(v){
   lastSaved=JSON.stringify(snapshot());
   $("#splashHello").textContent=`Hi, ${famShort()}`;
   renderFilters();renderBoards();renderPins();renderReels();renderHome();renderPlan();
-  if(pinBack){$("#splash").remove();switchTab("settings");
+  if(pinBack){$("#splash").remove();switchTab("settings","boards");
     if(pinBack.code)finishPinterest(pinBack.code,pinBack.link);else noticeBox("Pinterest didn't connect",pinBack.error,"")}
-  else if(justSigned===true){$("#splash").remove();switchTab("settings");toast("Signed in to Google")}
+  else if(justSigned===true){$("#splash").remove();switchTab("settings","google");toast("Signed in to Google")}
   else if(justSigned==="quiet"||justSigned==="quiet-failed")$("#splash").remove();   /* back from a quiet refresh: no splash again */
   else setTimeout(hideSplash,reducedMotion()?900:1500);
   /* save after anything changes */
