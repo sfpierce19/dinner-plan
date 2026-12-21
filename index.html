@@ -103,6 +103,14 @@
   .pin{justify-content:flex-start;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;width:100%}
   .pin .photo{height:150px}
   .pin.reel .photo{height:200px}
+  /* reels with no cover picture get a slim strip instead of a big empty tile */
+  .pin.reel.noimg .photo{height:56px}
+  .pin.reel.noimg .photo.stand::before,.pin.reel.noimg .photo.stand::after{display:none}
+  .pin.reel.noimg .play{width:30px;height:30px}
+  .pin.reel.noimg .play::after{left:12px;top:8px;border-left-width:10px;border-top-width:7px;border-bottom-width:7px}
+  .pin.reel .body h3.unnamed{color:var(--muted);font-style:italic;font-weight:600}
+  .reel-name{align-self:flex-start;margin-top:2px;border:0;background:none;padding:2px 0;font-size:12.5px;font-weight:700;color:var(--primary)}
+  .reel-search{width:100%;margin:0 0 8px;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
   .pin .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
   .pin h3{font-size:15px;margin:0;line-height:1.25}
   .pin p{margin:0;font-size:12.5px;color:var(--muted)}
@@ -704,12 +712,13 @@
   <!-- ================= REELS ================= -->
   <section id="tab-reels" class="page" hidden>
     <div class="page-head"><h1>Reel ideas</h1><p id="reelsIntro"></p></div>
+    <input class="reel-search" id="reelSearch" type="search" placeholder="Search reels, e.g. shrimp" aria-label="Search reels">
     <form class="paste" id="pasteForm">
       <input id="reelName" placeholder="What's the meal? e.g. Hot honey salmon" aria-label="Meal name" required>
       <input id="reelUrl" placeholder="Paste the reel link" aria-label="Reel link">
-      <select id="reelBy" aria-label="Shared by"></select>
       <button class="btn solid" type="submit">Add idea</button>
     </form>
+    <p class="muted" id="reelCount" style="margin:0 0 12px"></p>
     <div class="pins" id="reels"></div>
   </section>
 
@@ -741,7 +750,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-17j";
+const APP_VERSION="2026-12-21a";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -1086,7 +1095,7 @@ function renderHome(){
   const add=el(`<button class="cat add"><b>+ Add a<br>theme night</b></button>`);add.onclick=()=>switchTab("settings","nights");cards.append(add);
   renderCostcoCard();
   const reels=recentReels().length,hr=$("#homeReels");   /* counts reels shared in the last 2 weeks */
-  hr.hidden=!reels;hr.textContent=`${reels} new reel idea${reels===1?"":"s"} shared`;
+  hr.hidden=!reels;hr.textContent=`${reels} reel idea${reels===1?"":"s"} shared in the last 2 weeks`;
 }
 $("#homeReels").onclick=()=>switchTab("reels");
 $("#homeCostco").onclick=()=>openCostco();
@@ -1113,16 +1122,18 @@ function card(r,{reel=false}={}){
   const canPlan=isDinner(r);
   const n=typeof r.id==="number"?r.id:[...String(r.id)].reduce((a,c)=>a+c.charCodeAt(0),0);
   const h=reel?200:[150,190,130,170][n%4];
-  const b=el(`<div class="pin ${reel?"reel":""}" role="button" tabindex="0" aria-label="${esc(r.name)}${canPlan?", tap to plan it":""}">
+  const unnamed=reel&&GENERIC_REEL.test(r.name);
+  const b=el(`<div class="pin ${reel?"reel":""}${reel&&!r.img?" noimg":""}" role="button" tabindex="0" aria-label="${esc(r.name)}${canPlan?", tap to plan it":""}">
     <div style="position:relative;--h:${h}px">${photo({img:r.img,color:colorOfRecipe(r)})}<span class="tick">✓</span>${reel?'<span class="play"></span>':""}${isDinner(r)?heart(r.name):""}
       ${realLink(r.url)?`<a class="open" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Open ${esc(r.name)} in ${reel?r.platform:"Pinterest"}">↗</a>`:""}</div>
-    <div class="body"><h3>${esc(r.name)}</h3>${reel?`<span class="tag">${esc(r.platform)}${r.from?`, from ${esc(r.from)}`:""}${r.added?` · ${new Date(r.added).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}${isRecentReel(r)?" · new":""}</span>`:`<p>${esc(r.board||"")}${r.mins?` · ${mins(r.mins)}`:""}</p>`}</div></div>`);
+    <div class="body">${unnamed?`<h3 class="unnamed">Meal name not found yet</h3>`:`<h3>${esc(r.name)}</h3>`}${reel?`${r.added?`<p>Shared ${new Date(r.added).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</p>`:""}<button class="reel-name" type="button">${unnamed?"✎ Name this meal":"✎ Rename"}</button>`:`<p>${esc(r.board||"")}${r.mins?` · ${mins(r.mins)}`:""}</p>`}</div></div>`);
   b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
+  b.querySelector(".reel-name")&&b.querySelector(".reel-name").addEventListener("click",e=>{e.stopPropagation();renameReel(r)});
   wireHeart(b,r);
   const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
     if(state.pickFor&&r.source!=="reel"){const d=parseKey(state.pickFor);state.pickFor=null;setPlan(d,{recipe:r.id});scheduleSave();
       state.sel=d;state.cursor=new Date(d);switchTab("plan");toast(`${r.name} · ${fmtLong(d)} ✓`);return}
-    pickNight({name:r.name,val:{recipe:r.id},img:r.img,color:colorOfRecipe(r),url:r.url,reel:r.source==="reel",platform:r.platform,src:r.source==="reel"?`${r.platform} reel${r.from?`, from ${r.from}`:""}`:[r.board,r.mins?mins(r.mins):""].filter(Boolean).join(" · ")})};
+    pickNight({name:r.name,val:{recipe:r.id},img:r.img,color:colorOfRecipe(r),url:r.url,reel:r.source==="reel",platform:r.platform,src:r.source==="reel"?"Reel idea":[r.board,r.mins?mins(r.mins):""].filter(Boolean).join(" · ")})};
   /* Reels tab: tapping the card opens the reel (Instagram, TikTok…); picking it uses the button underneath */
   const act=reel&&r.url?()=>{const a=b.querySelector(".open");a?a.click():window.open(r.url,"_blank")}:pick;
   if(reel&&r.url)b.setAttribute("aria-label",`${r.name}, tap to watch`);
@@ -1143,26 +1154,32 @@ function renderPins(){
   if(!list.length){box.append(el(`<p class="empty-note">No pins match${q?` "${esc(state.q.trim())}"`:""} here. Try All boards or another word.</p>`));return}
   list.forEach(r=>box.append(card(r)));
 }
+$("#reelSearch").addEventListener("input",()=>renderReels());
 $("#pickForX").onclick=()=>{const k=state.pickFor;state.pickFor=null;switchTab("plan");if(k)openDay(parseKey(k))};
 $("#pinSearch").addEventListener("input",e=>{state.q=e.target.value;renderPins()});
 function renderReels(){
-  const sel=$("#reelBy"),keep=sel.value;sel.innerHTML=S.members.map(m=>`<option>${esc(m)}</option>`).join("");if(S.members.includes(keep))sel.value=keep;
-  $("#reelsIntro").textContent=`Reels ${namesList(S.members)} share from your phones land here, newest first. Tap one to watch it. Tap Pick a night to plan it.`;
+  $("#reelsIntro").textContent=`Reels shared from your phones land here, newest first. Tap one to watch it. Tap Pick a night to plan it.`;
   const box=$("#reels");box.innerHTML="";
-  const list=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r)));
+  const all=ALL.filter(r=>r.source==="reel"&&!state.dismissed.has(reelKey(r)));
   /* no number on the Reels tab: it looked like a notification that never cleared */
-  list.sort((a,b)=>(a.added||"").localeCompare(b.added||""));
-  if(!list.length){box.innerHTML=`<p class="muted">No new reels. When he shares one, it shows up here.</p>`;return}
-  list.slice().reverse().forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);const c=card(r,{reel:true});w.append(c);
+  all.sort((a,b)=>(b.added||"").localeCompare(a.added||""));   /* newest first */
+  const q=($("#reelSearch").value||"").trim().toLowerCase();
+  const words=q.split(/\s+/).filter(Boolean);
+  const list=words.length?all.filter(r=>{const t=(GENERIC_REEL.test(r.name)?"":r.name+" "+(r.caption||"")).toLowerCase();return words.every(w=>t.includes(w))}):all;
+  $("#reelSearch").hidden=all.length<2&&!q;
+  $("#reelCount").textContent=!all.length?"":q?`${list.length} of ${all.length} reel${all.length===1?"":"s"} match "${$("#reelSearch").value.trim()}"`:`${all.length} reel idea${all.length===1?"":"s"}`;
+  if(!all.length){box.innerHTML=`<p class="muted">No reels yet. When someone shares one, it shows up here.</p>`;return}
+  if(!list.length){box.innerHTML=`<p class="muted">No reels match "${esc($("#reelSearch").value.trim())}". Reels without a meal name can't be found by search. Tap ✎ Name this meal on them.</p>`;return}
+  list.forEach(r=>{const w=el(`<div style="display:flex;flex-direction:column;gap:6px"></div>`);const c=card(r,{reel:true});w.append(c);
     const row=el(`<div style="display:flex;gap:6px"></div>`);
     const pk=el(`<button class="btn small" style="flex:1">Pick a night</button>`);
-    pk.onclick=()=>c._pick();
+    pk.onclick=async()=>{if(GENERIC_REEL.test(r.name)&&!(await renameReel(r)))return;c._pick()};   /* name it first so the plan + Skylight say the meal */
     const d=el(`<button class="btn ghost small" style="flex:1">Delete</button>`);d.onclick=()=>deleteReel(r);
     row.append(pk,d);w.append(row);box.append(w)});
 }
 $("#pasteForm").onsubmit=e=>{e.preventDefault();const n=$("#reelName").value.trim(),u=$("#reelUrl").value.trim();
   const plat=/tiktok/i.test(u)?"TikTok":/facebook|fb\./i.test(u)?"Facebook":/instagram/i.test(u)?"Instagram":"Link";
-  const by=$("#reelBy").value,at=new Date().toISOString();
+  const by="",at=new Date().toISOString();
   add(n,"reel",30,{from:by,platform:plat,url:u,added:at});state.myReels.push({name:n,url:u,platform:plat,from:by,added:at});e.target.reset();renderReels();renderHome();toast("Added to reel ideas")};
 function renderTray(){const n=0;state.picks.clear();$("#tray").classList.remove("show");return;   /* replaced by "Pick a night" */
   const days=visibleDays();$("#trayText").textContent=`${n} dinner${n===1?"":"s"} picked for ${state.view==="week"?"the week of "+fmtRange(days[0],days[6]):state.cursor.toLocaleDateString("en-US",{month:"long"})}`}
@@ -1192,30 +1209,55 @@ $("#addPicks").onclick=()=>{
    expire, so they're looked up again after a few days. Reels with no picture keep the colored tile. */
 const THUMB_KEEP=4*864e5,THUMB_RETRY=864e5;
 const GENERIC_REEL=/^(instagram|tiktok|facebook|shared) reel$/i;
-function reelTitle(t){   /* 'Name on Instagram: "Garlic butter shrimp 🍤 #dinner…"' → 'Garlic butter shrimp' */
-  let x=String(t||"").replace(/^.*?\bon (instagram|tiktok|facebook)\s*[:|-]?\s*/i,"").replace(/^["“]|["”]$/g,"");
-  x=x.split(/[#\n]|[.!?](\s|$)|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u)[0].trim();
-  if(x.length<4||/^(instagram|tiktok|facebook|reels?|video)$/i.test(x))return"";
-  return x.length>50?x.slice(0,50).replace(/\s+\S*$/,"")+"…":x;
+function reelTitle(t){   /* 'Name on Instagram: "This garlic butter shrimp is SO good 🍤 #dinner…"' → 'Garlic butter shrimp' */
+  let x=String(t||"").replace(/^[\d,.]+[KM]? likes?,.*?\bon [A-Z][a-z]+ \d{1,2}, \d{4}\s*:\s*/,"").replace(/^.*?\bon (instagram|tiktok|facebook)\s*[:|-]?\s*/i,"").replace(/^["“]|["”]$/g,"");
+  x=x.split(/\n|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u).map(s=>s.trim()).find(s=>s.replace(/#\w+/g,"").trim().length>3)||"";   /* first real line */
+  x=x.replace(/^(recipe|dinner idea|easy dinner|dinner)\s*[:\-–]\s*/i,"");
+  const n=descDish(x)||cleanPinTitle(x);
+  if(!n||n.length<4||/^(instagram|tiktok|facebook|reels?|video|recipe|dinner)$/i.test(n))return"";
+  return n.length>45?n.slice(0,45).replace(/\s+\S*$/,""):n;
 }
+/* Names you typed yourself (✎) win over anything guessed from the caption; kept on the phone and in the sheet */
+const reelNames=()=>store.get("reelNames",{});
 function applyThumbs(){
-  const c=store.get("thumbs",{});let changed=false;
-  ALL.forEach(r=>{if(r.source!=="reel"||!r.url)return;const t=c[r.url];if(!t||!t.img)return;
-    if(r.img!==t.img){r.img=t.img;changed=true}
+  const c=store.get("thumbs2",{}),own=reelNames();let changed=false;
+  ALL.forEach(r=>{if(r.source!=="reel"||!r.url)return;
+    if(own[r.url]&&r.name!==own[r.url]){r.name=own[r.url];changed=true}
+    const t=c[r.url];if(!t)return;
+    if(t.img&&r.img!==t.img){r.img=t.img;changed=true}
+    if(t.title&&r.caption!==t.title){r.caption=t.title;changed=true}   /* the caption is searchable too */
     if(GENERIC_REEL.test(r.name)&&t.title){const n=reelTitle(t.title);if(n&&n!==r.name){r.name=n;changed=true}}});
   return changed;
+}
+/* ✎ Name this meal / Rename: saves on this phone right away, and into the reel sheet's "What is it?" column so both phones see it */
+async function renameReel(r){
+  const v=(prompt("What's the meal?",GENERIC_REEL.test(r.name)?"":r.name)||"").trim();
+  if(!v||v===r.name)return false;
+  const old=r.name;r.name=v;r.cats=classify(v);
+  if(r.url){const own=reelNames();own[r.url]=v;store.set("reelNames",own)}
+  state.myReels.forEach(x=>{if(x.url===r.url&&x.name===old)x.name=v});
+  if(!GENERIC_REEL.test(old))moveNameKeys(old,v);
+  renderReels();renderHome();scheduleSave();toast(`Named ${v}`);
+  if(r.fromSheet&&signedIn()){
+    try{const id=(S.reelsSheet.match(/[-\w]{25,}/)||[])[0];
+      const rows=((await gapi(`${SHEETS}/${id}/values/B1:B1000`)).values)||[];
+      const idx=rows.findIndex(x=>(x[0]||"").trim()===r.url);
+      if(idx>0)await gapi(`${SHEETS}/${id}/values/C${idx+1}?valueInputOption=RAW`,{method:"PUT",body:JSON.stringify({values:[[v]]})});
+    }catch(e){/* it's still named on this phone; the other phone catches up next time it's renamed or reloaded */}
+  }
+  return true;
 }
 let thumbRun=null;
 function loadThumbs(){
   if(thumbRun||!S.recipeReader)return;
-  const c=store.get("thumbs",{}),now=Date.now();
+  const c=store.get("thumbs2",{}),now=Date.now();
   const todo=ALL.filter(r=>r.source==="reel"&&r.url&&!r.sample&&/^https?:/.test(r.url)&&!state.dismissed.has(reelKey(r))).filter(r=>{const t=c[r.url];
     return !t||(t.img?now-t.at>THUMB_KEEP:now-t.at>THUMB_RETRY)}).slice(0,12);   /* a dozen at a time */
   if(!todo.length){if(applyThumbs()){renderReels()}return}
   thumbRun=(async()=>{
     for(const r of todo){
       try{const res=await fetch(`${S.recipeReader}?mode=thumb&url=${encodeURIComponent(r.url)}`);const j=await res.json();
-        const cur=store.get("thumbs",{});cur[r.url]={img:j.ok?j.img:"",title:j.ok?j.title||"":"",at:Date.now()};store.set("thumbs",cur)}
+        const cur=store.get("thumbs2",{});cur[r.url]={img:(j.ok&&j.img)||"",title:j.title||"",at:Date.now()};store.set("thumbs2",cur)}
       catch(e){}
     }
     if(applyThumbs()){renderReels();if($("#sheet").classList.contains("show")&&current)drawSheet()}
@@ -2669,17 +2711,20 @@ async function loadReelSheet(){
   let r;try{r=await gapi(`${SHEETS}/${id[0]}/values/A2:D500`)}catch(e){reelStatus=e.code===403||e.code===404?"can't open it with this Google account. Share it with this Gmail as Editor.":"couldn't reach it ("+(e.code||"no connection")+")";throw e}
   reelStatus=`opened ✓ ${((r&&r.values)||[]).length} reel${((r&&r.values)||[]).length===1?"":"s"} in the sheet`;let n=0;
   for(let i=ALL.length-1;i>=0;i--)if(ALL[i].source==="reel"&&ALL[i].sample)ALL.splice(i,1);   /* real reels replace the examples */
-  ((r&&r.values)||[]).forEach(([ts,link,what,by])=>{
-    if(!link||ALL.some(x=>x.source==="reel"&&x.url===link))return;
+  const own=reelNames();
+  ((r&&r.values)||[]).forEach(([ts,link,what])=>{
+    link=(link||"").trim();what=(what||"").trim();if(!link)return;
+    const have=ALL.find(x=>x.source==="reel"&&x.url===link);
+    if(have){if(what&&!own[link]&&have.name!==what){have.name=what;have.cats=classify(what)}return}   /* named on the other phone */
     const plat=/tiktok/i.test(link)?"TikTok":/facebook|fb\./i.test(link)?"Facebook":/instagram/i.test(link)?"Instagram":"Link";
-    add((what||"").trim()||(plat==="Link"?"Shared reel":plat+" reel"),"reel",30,{from:(by||"").trim(),platform:plat,url:link.trim(),added:parseStamp(ts),fromSheet:true});n++});
+    add(own[link]||what||(plat==="Link"?"Shared reel":plat+" reel"),"reel",30,{platform:plat,url:link,added:parseStamp(ts),fromSheet:true});n++});
   applyThumbs();renderReels();renderHome();loadThumbs();
   return n;
 }
 
 /* Delete a reel everywhere: its row comes out of the reel ideas sheet */
 async function deleteReel(r){
-  if(!(await confirmBox("Delete this reel?",`${r.name}${r.from?` from ${r.from}`:""} will be removed${r.fromSheet?" from the reel ideas sheet, so it's gone on every phone":""}.`,"Yes, delete")))return;
+  if(!(await confirmBox("Delete this reel?",`${GENERIC_REEL.test(r.name)?"This reel":r.name} will be removed${r.fromSheet?" from the reel ideas sheet, so it's gone on every phone":""}.`,"Yes, delete")))return;
   if(r.fromSheet){
     if(!signedIn()){toast("Sign in with Google first, then delete");return}
     try{
