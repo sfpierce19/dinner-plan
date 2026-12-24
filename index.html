@@ -176,6 +176,14 @@
   .checklist input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary)}
   .rm{border:0;background:transparent;color:var(--muted);font-size:20px;padding:0 6px;line-height:1}
   .addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .xpick .x-lbl{margin:8px 0 6px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .xpick .x-lbl:empty{display:none}
+  .xpick .x-sug{margin-bottom:8px}
+  .x-browse{border:0;background:none;padding:4px 0 10px;font-size:14px;font-weight:700;color:var(--primary)}
+  .x-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .x-card{border:1.5px solid var(--line);background:var(--card);border-radius:12px;overflow:hidden;padding:0;text-align:left;display:flex;flex-direction:column}
+  .x-card .photo{height:64px}
+  .x-card span{padding:5px 7px 7px;font-size:12.5px;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .addrow input{flex:1 1 160px}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
   details.write{margin-top:12px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
@@ -750,7 +758,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* Bump on every change. The app compares this with the copy on GitHub to offer "New version ready". */
-const APP_VERSION="2026-12-21a";
+const APP_VERSION="2026-12-24a";
 /* ================= Settings (everything editable in the Settings tab) ================= */
 const S={
   family:"The Pierce family",
@@ -863,6 +871,19 @@ add("Smash burger tacos","reel",25,{sample:true,added:new Date(Date.now()-3*864e
 add("Marry me chicken","reel",35,{sample:true,added:new Date(Date.now()-6*864e5).toISOString(),from:"Selina",platform:"Instagram",url:"https://www.instagram.com/reel/"});
 add("Crispy gnocchi sheet pan","reel",30,{sample:true,added:new Date(Date.now()-20*864e5).toISOString(),from:"Harrison",platform:"Facebook",url:"https://www.facebook.com/reel/"});
 const byId=i=>ALL.find(r=>r.id===i);
+const liveReel=url=>ALL.find(r=>r.source==="reel"&&r.url===url);
+/* After a reel gets its real name (✎, the other phone, or its caption), fix the saved copy on every night + the
+   upcoming rotation, so the plan sheet and Skylight get the new name too */
+function syncReelSnaps(){
+  let n=0;
+  Object.values(state.plan).forEach(p=>{if(!p||!p.recipe||!p.snap||p.snap.source!=="reel"||!p.snap.url)return;const r=liveReel(p.snap.url);
+    if(!r||GENERIC_REEL.test(r.name))return;
+    if(p.snap.name!==r.name||p.recipe!==r.id||(!p.snap.img&&r.img)){p.snap={...p.snap,name:r.name,img:p.snap.img||r.img,cats:r.cats};p.recipe=r.id;n++}});
+  (state.holding||[]).forEach(h=>{const v=h.val;if(!v||!v.recipe||!v.snap||v.snap.source!=="reel")return;const r=liveReel(v.snap.url);
+    if(r&&!GENERIC_REEL.test(r.name)&&h.name!==r.name){h.name=r.name;v.snap={...v.snap,name:r.name};v.recipe=r.id;n++}});
+  if(n){scheduleSave();refresh()}
+  return n;
+}
 /* Example reels are only for the preview; on the real app they never show (they kept coming back after re-adding the app) */
 if(/github\.io$/.test(location.hostname))for(let i=ALL.length-1;i>=0;i--)if(ALL[i].source==="reel"&&ALL[i].sample)ALL.splice(i,1);
 const isDinner=r=>(r.source==="pin"||r.source==="reel")&&r.cats.some(c=>DINNER_CATS.includes(c)||c==="other");
@@ -907,7 +928,10 @@ const colorOfRecipe=r=>CAT[primaryCat(r.cats)].color;
 /* A night holds a pin/reel id or a written-in meal; extras hold {name,id?} */
 function mealOf(p){
   if(!p)return null;
-  if(p.recipe){let r=byId(p.recipe);if(!r||(p.snap&&p.snap.name&&r.name!==p.snap.name&&!String(p.recipe).startsWith("pin:")))r=p.snap;if(!r)return null;   /* the pin may be gone or renumbered: the saved copy wins */return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?`${r.platform} reel`:"Pinterest"}}
+  if(p.recipe){let r=byId(p.recipe);
+    const live=p.snap&&p.snap.source==="reel"&&p.snap.url?liveReel(p.snap.url):null;   /* reels: look up by link, so a rename shows on the calendar */
+    if(live)r={...p.snap,...live,name:GENERIC_REEL.test(live.name)?p.snap.name:live.name,img:live.img||p.snap.img};
+    else if(!r||(p.snap&&p.snap.name&&r.name!==p.snap.name&&!String(p.recipe).startsWith("pin:")))r=p.snap;if(!r)return null;   /* the pin may be gone or renumbered: the saved copy wins */return{name:r.name,url:r.url,img:r.img,color:colorOfRecipe(r),src:r.source==="reel"?"Reel idea":"Pinterest"}}
   if(p.custom){const c=p.custom;return{name:c.name,url:c.url||"",img:"",color:colorFor(c.cat||"other"),src:c.note||"Written in"}}
   return null;
 }
@@ -923,6 +947,10 @@ function candidatesFor(date,all=false){
 }
 function extrasText(p){return[p.veggie&&p.veggie.name,p.side&&p.side.name,p.dessert&&p.dessert.name].filter(Boolean).join(", ")}
 function ensurePrep(date){const p=state.plan[key(date)];if(p&&date.getDay()===S.prepDay&&!p.prep)p.prep=S.prepStart.map(t=>({text:t,done:false}))}
+function withSnap(val){const r=val&&val.recipe&&byId(val.recipe);return r?{...val,snap:{name:r.name,url:r.url,img:r.img,cats:r.cats,source:r.source,platform:r.platform}}:val}
+/* which extra a pin is: bread + sides boards → side, desserts → dessert, a veggie pin → veggie */
+function extraField(r){if(r.source==="sweetpin")return"dessert";if(r.source==="sidepin")return"side";if(r.source==="pin"&&r.cats.includes("veggie"))return"veggie";if(r.source==="pin"&&r.cats.includes("side"))return"side";return null}
+const EXTRA_WORD={side:"side",veggie:"veggie",dessert:"dessert"};
 function setPlan(date,val){
   const k=key(date),auto=!!(val&&val.auto);if(val&&"auto" in val){val={...val};delete val.auto}
   /* keep a copy of the pin so the plan still reads right if the pin list changes */
@@ -1102,11 +1130,12 @@ $("#homeCostco").onclick=()=>openCostco();
 $("#heroSearch").onclick=()=>{switchTab("pinterest");setTimeout(()=>$("#pinSearch").focus(),50)};
 
 /* ================= Pinterest browser + Reels ================= */
-state.board="all";state.q="";
+state.board=null;state.q="";   /* null = start on the dinners board (yummy) */
 function boardPins(){return ALL.filter(r=>r.source!=="reel")}
 function renderBoards(){
   const box=$("#boardChips");box.innerHTML="";
   const names=S.boardList.map(b=>b.name);
+  if(state.board==null){const d=S.boardList.find(b=>b.use==="dinners");state.board=d?d.name:"all"}
   if(state.board!=="all"&&!names.includes(state.board))state.board="all";
   [["all","All boards"],...names.map(n=>[n,n])].forEach(([v,l])=>{
     const count=v==="all"?boardPins().length:boardPins().filter(r=>r.board===v).length;
@@ -1130,7 +1159,9 @@ function card(r,{reel=false}={}){
   b.querySelector(".open")&&b.querySelector(".open").addEventListener("click",e=>e.stopPropagation());
   b.querySelector(".reel-name")&&b.querySelector(".reel-name").addEventListener("click",e=>{e.stopPropagation();renameReel(r)});
   wireHeart(b,r);
-  const pick=()=>{if(!canPlan){toast("Veggies and sides get added from a night's details");return}
+  const pick=()=>{if(!canPlan){const f=extraField(r);if(!f){toast("This one can't go on a night");return}
+      if(state.pickFor){const k=state.pickFor;state.pickFor=null;if(mealOf(state.plan[k]))setExtra(k,f,r);else toast(`Pick that night's dinner first, then add the ${EXTRA_WORD[f]}`);switchTab("plan");openDay(parseKey(k));return}
+      pickNight({name:r.name,img:r.img,color:colorOfRecipe(r),url:r.url,src:`${r.board||""} · ${EXTRA_WORD[f]}`,extra:{field:f,r}});return}
     if(state.pickFor&&r.source!=="reel"){const d=parseKey(state.pickFor);state.pickFor=null;setPlan(d,{recipe:r.id});scheduleSave();
       state.sel=d;state.cursor=new Date(d);switchTab("plan");toast(`${r.name} · ${fmtLong(d)} ✓`);return}
     pickNight({name:r.name,val:{recipe:r.id},img:r.img,color:colorOfRecipe(r),url:r.url,reel:r.source==="reel",platform:r.platform,src:r.source==="reel"?"Reel idea":[r.board,r.mins?mins(r.mins):""].filter(Boolean).join(" · ")})};
@@ -1237,7 +1268,7 @@ async function renameReel(r){
   if(r.url){const own=reelNames();own[r.url]=v;store.set("reelNames",own)}
   state.myReels.forEach(x=>{if(x.url===r.url&&x.name===old)x.name=v});
   if(!GENERIC_REEL.test(old))moveNameKeys(old,v);
-  renderReels();renderHome();scheduleSave();toast(`Named ${v}`);
+  syncReelSnaps();renderReels();renderHome();scheduleSave();toast(`Named ${v}`);
   if(r.fromSheet&&signedIn()){
     try{const id=(S.reelsSheet.match(/[-\w]{25,}/)||[])[0];
       const rows=((await gapi(`${SHEETS}/${id}/values/B1:B1000`)).values)||[];
@@ -1260,7 +1291,7 @@ function loadThumbs(){
         const cur=store.get("thumbs2",{});cur[r.url]={img:(j.ok&&j.img)||"",title:j.title||"",at:Date.now()};store.set("thumbs2",cur)}
       catch(e){}
     }
-    if(applyThumbs()){renderReels();if($("#sheet").classList.contains("show")&&current)drawSheet()}
+    if(applyThumbs()){syncReelSnaps();renderReels();if($("#sheet").classList.contains("show")&&current)drawSheet()}
   })().finally(()=>{thumbRun=null});
 }
 
@@ -1416,13 +1447,14 @@ function pickNight(item,more){
   s.innerHTML="";
   s.append(el(photo({img:item.img||"",color:item.color||CAT.other.color},"hero")));
   s.append(el(`<div><h2 id="sheetTitle">${esc(item.name)}</h2>${item.src?`<p class="sub" style="margin-bottom:10px">${esc(item.src)}</p>`:""}</div>`));
-  const top=el(`<div class="pn-actions">${link?`<a class="btn solid" href="${esc(link)}" target="_blank" rel="noopener">${esc(linkLabel)}</a>`:""}<button class="btn ghost" id="pnLater">Add to upcoming rotation</button></div>`);
+  const ex=item.extra;
+  const top=el(`<div class="pn-actions">${link?`<a class="btn solid" href="${esc(link)}" target="_blank" rel="noopener">${esc(linkLabel)}</a>`:""}${ex?"":`<button class="btn ghost" id="pnLater">Add to upcoming rotation</button>`}</div>`);
   s.append(top);
-  top.querySelector("#pnLater").onclick=()=>{
+  if(!ex)top.querySelector("#pnLater").onclick=()=>{
     if(state.holding.some(h=>favKey(h.name)===favKey(item.name))){toast(`${item.name} is already in the upcoming rotation`);return}
-    state.holding.push({id:"h"+Date.now().toString(36)+(holdSeq++),name:item.name,val:item.val,from:null,later:true});
+    state.holding.push({id:"h"+Date.now().toString(36)+(holdSeq++),name:item.name,val:withSnap(item.val),from:null,later:true});
     scheduleSave();closeSheet();toast(`Added. ${item.name} goes in the next time you tap Fill empty days`)};
-  s.append(el(`<h3 style="margin-top:18px">Or pick a night</h3>`));
+  s.append(el(`<h3 style="margin-top:18px">${ex?`Add it as the ${EXTRA_WORD[ex.field]} on…`:"Or pick a night"}</h3>`));
   s.append(el(`<p class="pn-key"><i class="k-f"></i>Planned <i class="k-o"></i>Open</p>`));
   /* next 4 weeks as a little calendar: tap a night to put it there */
   const g=el(`<div class="pn-grid"></div>`);
@@ -1431,7 +1463,11 @@ function pickNight(item,more){
   for(let i=0;i<28;i++){const d=addDays(start,i),k=key(d),m=mealOf(state.plan[k]),rule=ruleFor(d),past=d<today;
     const mo=(i===0||d.getDate()===1)?`<small class="pn-mo">${d.toLocaleDateString("en-US",{month:"short"})}</small>`:"";
     const b=el(`<button class="pn-day ${m?"has":""} ${past?"past":""} ${sameDay(d,today)?"today":""}" ${past?"disabled":""} aria-label="${fmtLong(d)}: ${m?esc(m.name):"open"}"><span class="pn-n">${mo}${d.getDate()}</span><span class="pn-t">${m?esc(m.name):rule?esc(rule.label):""}</span></button>`);
-    if(!past)b.onclick=async()=>{
+    if(!past&&ex)b.onclick=async()=>{const p=state.plan[k],cur=p&&p[ex.field];
+      if(!m){toast(`Pick a dinner for ${fmtLong(d)} first, then add the ${EXTRA_WORD[ex.field]}`);return}
+      if(cur&&cur.name!==item.name&&!(await confirmBox(`Replace ${cur.name}?`,`${fmtLong(d)} already has ${cur.name} as the ${EXTRA_WORD[ex.field]}.`,"Replace")))return;
+      setExtra(k,ex.field,ex.r);closeSheet();toast(`${item.name} · ${sameDay(d,today)?"tonight":fmtLong(d)} ✓`)};
+    else if(!past)b.onclick=async()=>{
       if(rule&&!rule.match({name:item.name})&&!(await confirmBox(`${DAYNAMES[d.getDay()]} is ${rule.label}`,`Use ${item.name} anyway?`,"Use it anyway")))return;
       if(m&&!(await confirmBox(`Replace ${m.name}?`,`${fmtLong(d)} already has ${m.name}.`,"Replace")))return;
       setPlan(d,item.val);scheduleSave();closeSheet();toast(`${item.name} · ${sameDay(d,today)?"tonight":fmtLong(d)} ✓`)};
@@ -1449,6 +1485,8 @@ function wireNope(root,name){const b=root.querySelector(".nope");if(!b)return;
     b.setAttribute("aria-pressed",isNope(name));scheduleSave()}}
 
 /* ================= Remove one night (× on a week card), with Undo ================= */
+/* put a side / veggie / dessert pin on a night (the night's dinner stays as it is) */
+function setExtra(k,field,r){const p=state.plan[k];if(!p)return;p[field]={name:r.name,id:r.id};scheduleSave();refresh()}
 function toastUndo(msg,undo){const t=$("#toast");t.innerHTML=`${esc(msg)} <button class="undo">Undo</button>`;t.classList.add("show");
   t.querySelector(".undo").onclick=()=>{undo();t.classList.remove("show")};clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove("show");t.textContent=""},5000)}
 function removeNight(k){const old=JSON.parse(J(state.plan[k]||null));if(!old)return;const name=(mealOf(old)||{}).name||"Dinner";
@@ -1497,22 +1535,41 @@ function updateMore(){const s=$("#sheet");s.classList.toggle("at-end",s.scrollTo
 $("#sheet").addEventListener("scroll",updateMore,{passive:true});
 
 /* Picker for veggie / side / dessert: quick list + pins (with photos) + write in */
+/* Add a veggie / side / dessert: type first. Shows your 6 most-used, suggestions as you type,
+   and the Pinterest ideas folded away under "Browse" (the full list was too long). */
+const xOpen={};   /* which Browse folds are open, kept while the sheet redraws */
+function extraUse(field){const c={};Object.values(state.plan).forEach(p=>{const n=p&&p[field]&&p[field].name;if(n)c[favKey(n)]=(c[favKey(n)]||0)+1});return c}
 function extraPicker(p,field,title,quick,pins,cat){
-  const wrap=el(`<div></div>`);wrap.append(el(`<h3>${title}</h3>`));
-  const row=el(`<div class="chips"></div>`);
-  const cur=p[field];
-  const pinRow=[];pins.forEach(r=>{const sel=cur&&cur.id===r.id;
-    const b=el(`<button class="chip" aria-pressed="${sel}">${photo({img:r.img,color:CAT[cat].color},"mini")}${esc(r.name)}</button>`);
-    b.querySelector(".photo").classList.add("mini");b.querySelector(".photo").style.cssText+=";width:22px;height:22px;border-radius:50%;margin-left:-6px";
-    b.onclick=()=>{p[field]=sel?null:{name:r.name,id:r.id};drawSheet()};pinRow.push(b)});
-  quick.forEach(n=>{const sel=cur&&!cur.id&&cur.name===n;
-    const b=el(`<button class="chip" aria-pressed="${sel}">${esc(n)}</button>`);b.onclick=()=>{p[field]=sel?null:{name:n};drawSheet()};row.append(b)});
-  pinRow.forEach(b=>row.append(b));
-  if(cur&&!cur.id&&!quick.includes(cur.name)){const b=el(`<button class="chip" aria-pressed="true">${esc(cur.name)}</button>`);b.onclick=()=>{p[field]=null;drawSheet()};row.append(b)}
-  wrap.append(row);
-  const a=el(`<div class="addrow" style="margin-top:-4px"><input placeholder="Or type your own" aria-label="${title}: type your own"><button class="btn small">Use this</button></div>`);
-  const inp=a.querySelector("input"),go=()=>{if(inp.value.trim()){p[field]={name:inp.value.trim()};drawSheet()}};
+  const wrap=el(`<div class="xpick"></div>`);wrap.append(el(`<h3>${title}</h3>`));
+  const cur=p[field],word=title.replace(/^Add (a |an )?/i,"").toLowerCase();
+  const set=v=>{p[field]=v;scheduleSave();drawSheet()};
+  if(cur){const c=el(`<div class="chips"><button class="chip" aria-pressed="true" aria-label="Remove ${esc(cur.name)}">${esc(cur.name)} <span aria-hidden="true" style="opacity:.6">×</span></button></div>`);
+    c.querySelector("button").onclick=()=>set(null);wrap.append(c)}
+  const a=el(`<div class="addrow" style="margin-top:0"><input placeholder="Type a ${esc(word)}" aria-label="${title}: type it"><button class="btn small">Use this</button></div>`);
+  const inp=a.querySelector("input"),go=()=>{const v=inp.value.trim();if(!v)return;const r=pins.find(x=>favKey(x.name)===favKey(v));set(r?{name:r.name,id:r.id}:{name:v})};
   a.querySelector("button").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};wrap.append(a);
+  /* every name you could mean: your quick list + anything typed on past nights + pins */
+  const use=extraUse(field),seen=new Set(),opts=[];
+  const push=(name,r)=>{const k=favKey(name);if(!k||seen.has(k))return;seen.add(k);opts.push({name,r,n:use[k]||0})};
+  quick.forEach(n=>push(n));Object.values(state.plan).forEach(x=>{const v=x&&x[field];if(v&&v.name&&!v.id)push(v.name)});pins.forEach(r=>push(r.name,r));
+  const label=el(`<p class="x-lbl"></p>`),row=el(`<div class="chips x-sug"></div>`);wrap.append(label,row);
+  const chip=o=>{const b=el(`<button class="chip">${o.r?photo({img:o.r.img,color:CAT[cat].color},"mini"):""}${esc(o.name)}</button>`);
+    b.onclick=()=>set(o.r?{name:o.r.name,id:o.r.id}:{name:o.name});return b};
+  const fold=el(`<button class="x-browse" type="button" aria-expanded="${!!xOpen[field]}"></button>`),grid=el(`<div class="x-grid"></div>`);
+  const draw=()=>{const q=inp.value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean),hit=o=>words.every(w=>o.name.toLowerCase().includes(w));
+    row.innerHTML="";
+    const list=q?opts.filter(hit).sort((x,y)=>y.n-x.n||(!!x.r)-(!!y.r)).slice(0,8)
+               :opts.filter(o=>!o.r||o.n).sort((x,y)=>y.n-x.n).slice(0,6);   /* your usual: quick list + typed, most used first */
+    label.textContent=q?(list.length?"Matches":`No matches. Tap Use this to add "${inp.value.trim()}"`):(list.length?"Your usual":"");
+    list.forEach(o=>row.append(chip(o)));
+    const pl=q?pins.filter(r=>hit(r)):pins;
+    fold.hidden=!pins.length;fold.textContent=`${xOpen[field]?"Hide":"Browse"} ${pl.length} ${word} idea${pl.length===1?"":"s"} from Pinterest ${xOpen[field]?"▴":"▾"}`;
+    grid.hidden=!xOpen[field];grid.innerHTML="";
+    if(xOpen[field])pl.slice(0,24).forEach(r=>{const b=el(`<button class="x-card" type="button">${photo({img:r.img,color:CAT[cat].color})}<span>${esc(r.name)}</span></button>`);
+      b.onclick=()=>set({name:r.name,id:r.id});grid.append(b)});
+    if(xOpen[field]&&pl.length>24)grid.append(el(`<p class="muted" style="grid-column:1/-1;margin:4px 0 0;font-size:13px">Showing 24. Type above to narrow it down.</p>`))};
+  fold.onclick=()=>{xOpen[field]=!xOpen[field];draw()};
+  inp.addEventListener("input",draw);wrap.append(fold,grid);draw();
   return wrap;
 }
 function drawSheet(){
@@ -2718,7 +2775,7 @@ async function loadReelSheet(){
     if(have){if(what&&!own[link]&&have.name!==what){have.name=what;have.cats=classify(what)}return}   /* named on the other phone */
     const plat=/tiktok/i.test(link)?"TikTok":/facebook|fb\./i.test(link)?"Facebook":/instagram/i.test(link)?"Instagram":"Link";
     add(own[link]||what||(plat==="Link"?"Shared reel":plat+" reel"),"reel",30,{platform:plat,url:link,added:parseStamp(ts),fromSheet:true});n++});
-  applyThumbs();renderReels();renderHome();loadThumbs();
+  applyThumbs();syncReelSnaps();renderReels();renderHome();loadThumbs();
   return n;
 }
 
